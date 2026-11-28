@@ -197,6 +197,8 @@ export interface DemoStore {
   resetVersion: number;
   /** Spec 10: false = billetera tradicional sin protección (solo para el contraste de la demo). */
   apuEnabled: boolean;
+  /** Spec 13: Círculo de Confianza opcional de la usuaria de la demo (Rosa). */
+  trustCircleEnabled: boolean;
 
   loadScenario: (id: DemoScenarioId) => void;
   reset: () => void;
@@ -226,6 +228,7 @@ export interface DemoStore {
   setApuEnabled: (enabled: boolean) => void;
   /** Activa APU y reinicia el escenario activo para repetir el mismo envío con protección. */
   retryWithApu: () => void;
+  setTrustCircleEnabled: (enabled: boolean) => void;
 }
 
 /** Marca de los envíos hechos con APU apagado (spec 10). */
@@ -247,6 +250,23 @@ function buildBypassAssessment(requestId: string, demoNow: Date): RiskAssessment
     explanation: 'Envío procesado sin protección APU.',
     explanationSource: 'template',
     evaluatedAt: demoNow.toISOString(),
+  };
+}
+
+/** Usuaria de la demo, dueña del Círculo de Confianza que se activa o desactiva. */
+const DEMO_USER: ApuTag = '@rosa.lima';
+
+/**
+ * Aplica la preferencia del Círculo de Confianza al mundo: activado = el círculo
+ * del seed; desactivado = vacío (nadie más recibe alertas ni puede congelar).
+ */
+function withTrustCircle(world: World, enabled: boolean): World {
+  const user = world.accounts[DEMO_USER];
+  if (!user) return world;
+  const trustCircle = enabled ? createSeedWorld(DEFAULT_DEMO_NOW).accounts[DEMO_USER].trustCircle : [];
+  return {
+    ...world,
+    accounts: { ...world.accounts, [DEMO_USER]: { ...user, trustCircle: [...trustCircle] } },
   };
 }
 
@@ -284,16 +304,23 @@ export const useDemoStore = create<DemoStore>((set, get) => ({
   isMonitorOpen: false,
   resetVersion: 0,
   apuEnabled: true,
+  trustCircleEnabled: true,
 
   loadScenario: (id) => {
     const next = buildScenarioState(id);
-    set({ ...next, resetVersion: get().resetVersion + 1 });
+    set({
+      ...next,
+      world: withTrustCircle(next.world, get().trustCircleEnabled),
+      resetVersion: get().resetVersion + 1,
+    });
   },
 
   reset: () => {
-    const { activeScenario, resetVersion } = get();
+    const { activeScenario, resetVersion, trustCircleEnabled } = get();
+    const next = buildScenarioState(activeScenario);
     set({
-      ...buildScenarioState(activeScenario),
+      ...next,
+      world: withTrustCircle(next.world, trustCircleEnabled),
       resetVersion: resetVersion + 1,
     });
   },
@@ -601,4 +628,10 @@ export const useDemoStore = create<DemoStore>((set, get) => ({
     set({ apuEnabled: true });
     get().reset();
   },
+
+  setTrustCircleEnabled: (enabled) =>
+    set((state) => ({
+      trustCircleEnabled: enabled,
+      world: withTrustCircle(state.world, enabled),
+    })),
 }));

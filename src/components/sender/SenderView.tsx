@@ -14,6 +14,7 @@ import {
   ShieldOff,
   Undo2,
   User,
+  Users,
 } from 'lucide-react';
 import { getCommunityReputation, isBlockedBy } from '@/engine';
 import { DEMO_KEY_QUESTION, DEMO_PRESETS } from '@/engine/seed';
@@ -112,6 +113,8 @@ export function SenderView() {
   const reset = useDemoStore((s) => s.reset);
   const apuEnabled = useDemoStore((s) => s.apuEnabled);
   const retryWithApu = useDemoStore((s) => s.retryWithApu);
+  const trustCircleEnabled = useDemoStore((s) => s.trustCircleEnabled);
+  const setTrustCircleEnabled = useDemoStore((s) => s.setTrustCircleEnabled);
 
   const { getSnapshot, markPastedRecipient, markFormValidity, resetTelemetry } =
     useTelemetry();
@@ -383,7 +386,7 @@ export function SenderView() {
           <CardHeader className="pb-3">
             <CardTitle className="text-base">Enviar plata</CardTitle>
             <CardDescription>
-              Sin fricción para tu círculo de confianza.
+              Sin fricción para tus contactos de siempre.
             </CardDescription>
           </CardHeader>
           <CardContent className="space-y-4">
@@ -531,6 +534,27 @@ export function SenderView() {
                 <span>Enviar</span>
               </Button>
             </form>
+
+            {/* Spec 13: Círculo de Confianza opcional (recomendado para adultos mayores). */}
+            <div className="flex items-start justify-between gap-3 rounded-[var(--radius-alert)] border border-[var(--border-subtle)] bg-[var(--surface-subtle)] p-3">
+              <div className="min-w-0 space-y-0.5">
+                <p className="flex items-center gap-1.5 text-sm font-semibold text-[var(--text-primary)]">
+                  <Users className="h-4 w-4 shrink-0 text-[var(--brand-primary)]" aria-hidden="true" />
+                  <span id="trust-circle-label">Círculo de Confianza</span>
+                </p>
+                <p id="trust-circle-hint" className="text-xs text-[var(--text-secondary)]">
+                  {trustCircleEnabled
+                    ? 'Carlos (Madrid) recibe tus alertas y puede frenar un envío sospechoso. Nunca puede aprobar ni mover tu plata.'
+                    : 'Desactivado: solo tú recibes las alertas. Recomendado para adultos mayores.'}
+                </p>
+              </div>
+              <Switch
+                checked={trustCircleEnabled}
+                onCheckedChange={setTrustCircleEnabled}
+                aria-labelledby="trust-circle-label"
+                aria-describedby="trust-circle-hint"
+              />
+            </div>
           </CardContent>
         </Card>
       );
