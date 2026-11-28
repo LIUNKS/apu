@@ -153,7 +153,11 @@ async function fetchExplainInBackground(
   if (assessment.level === 'VERDE' || typeof fetch === 'undefined') return;
   try {
     const factorLabels = [
-      ...assessment.floors.map((f) => f.reason),
+      ...assessment.floors
+        .filter(
+          (f) => f.level === assessment.level || assessment.level === 'CRITICO_ATO',
+        )
+        .map((f) => f.reason),
       ...assessment.factors.map((f) => f.label),
     ].slice(0, 3);
 
@@ -170,7 +174,7 @@ async function fetchExplainInBackground(
     });
     if (!res.ok) return;
     const data = (await res.json()) as AiGuardResponse;
-    if (data.task === 'EXPLAIN' && data.text.trim()) {
+    if (data.task === 'EXPLAIN' && data.source === 'groq' && data.text.trim()) {
       onResult(requestId, data.text.trim());
     }
   } catch {
@@ -189,6 +193,7 @@ export interface DemoStore {
   lastReportResult: ReportResult | null;
   isMonitorOpen: boolean;
   isAccessibleMode: boolean;
+  resetVersion: number;
 
   loadScenario: (id: DemoScenarioId) => void;
   reset: () => void;
@@ -252,16 +257,20 @@ function buildScenarioState(
 export const useDemoStore = create<DemoStore>((set, get) => ({
   ...buildScenarioState('e1-remesa', readAccessiblePreference()),
   isMonitorOpen: false,
+  resetVersion: 0,
 
   loadScenario: (id) => {
     const next = buildScenarioState(id, get().isAccessibleMode);
     writeAccessiblePreference(next.isAccessibleMode);
-    set(next);
+    set({ ...next, resetVersion: get().resetVersion + 1 });
   },
 
   reset: () => {
-    const { activeScenario, isAccessibleMode } = get();
-    set(buildScenarioState(activeScenario, isAccessibleMode));
+    const { activeScenario, isAccessibleMode, resetVersion } = get();
+    set({
+      ...buildScenarioState(activeScenario, isAccessibleMode),
+      resetVersion: resetVersion + 1,
+    });
   },
 
   togglePresetTelemetry: () =>
@@ -372,6 +381,10 @@ export const useDemoStore = create<DemoStore>((set, get) => ({
     );
 
     const stateAfterAnswer = get();
+    if (stateAfterAnswer.activeTransfer?.request.id !== activeTransfer.request.id) {
+      return result.outcome;
+    }
+
     let nextWorld = applyLedgerResultToWorld(stateAfterAnswer.world, result);
 
     if (result.outcome === 'WRONG' || result.outcome === 'REJECTED_INPUT') {

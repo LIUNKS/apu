@@ -9,6 +9,7 @@ import {
 import { Button } from '@/components/ui/button';
 import type { RiskAssessment, RiskLevel } from '@/shared/contracts';
 import { cn } from '@/lib/utils';
+import { useDemoStore } from '@/store/useDemoStore';
 import { useRiskSpeech } from './useRiskSpeech';
 
 interface RiskBannerProps {
@@ -68,6 +69,7 @@ export function RiskBanner({
   showContextCheck = false,
 }: RiskBannerProps) {
   const [contextAnswer, setContextAnswer] = useState<'yes' | 'no' | null>(null);
+  const resetVersion = useDemoStore((s) => s.resetVersion);
 
   useEffect(() => {
     setContextAnswer(null);
@@ -77,7 +79,7 @@ export function RiskBanner({
     enabled: isAccessibleMode,
     level: assessment.level,
     explanation: assessment.explanation,
-    speechKey: `${assessment.requestId}:${assessment.level}`,
+    speechKey: `${resetVersion}:${assessment.requestId}:${assessment.level}`,
     includeKeyReminder,
   });
 

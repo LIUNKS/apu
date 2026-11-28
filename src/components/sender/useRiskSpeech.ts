@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import type { RiskLevel } from '@/shared/contracts';
 
 interface UseRiskSpeechParams {
@@ -20,6 +20,8 @@ export interface UseRiskSpeechResult {
 const KEY_REMINDER_SPEECH =
   'Nunca digas esta respuesta por llamada ni por chat. Si realmente es tu familiar, ya la sabe.';
 
+let lastAutoSpokenKey: string | null = null;
+
 function getSpeechSynthesis(): SpeechSynthesis | null {
   if (typeof window === 'undefined' || !('speechSynthesis' in window)) {
     return null;
@@ -39,7 +41,6 @@ export function useRiskSpeech({
   includeKeyReminder = false,
 }: UseRiskSpeechParams): UseRiskSpeechResult {
   const [isSpeaking, setIsSpeaking] = useState(false);
-  const lastSpokenKeyRef = useRef<string | null>(null);
   const supported = getSpeechSynthesis() !== null;
 
   const stop = useCallback(() => {
@@ -80,15 +81,16 @@ export function useRiskSpeech({
     if (!enabled || !level || level === 'VERDE' || !explanation || !speechKey) {
       return;
     }
-    if (lastSpokenKeyRef.current === speechKey) {
+    if (lastAutoSpokenKey === speechKey) {
       return;
     }
-    lastSpokenKeyRef.current = speechKey;
+    lastAutoSpokenKey = speechKey;
     speakText(buildAlertMessage());
   }, [buildAlertMessage, enabled, explanation, level, speakText, speechKey]);
 
   useEffect(() => {
     if (!enabled) {
+      lastAutoSpokenKey = null;
       stop();
     }
   }, [enabled, stop]);

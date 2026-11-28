@@ -76,7 +76,7 @@ const EXPLAIN_SYSTEM_PROMPT = [
 const LEVEL_LABEL: Record<RiskLevel, string> = {
   VERDE: 'sin riesgo',
   AMBAR: 'riesgo medio: pago retenido unos minutos',
-  ROJO: 'riesgo alto: el destinatario debe responder una pregunta',
+  ROJO: 'riesgo alto: envío en resguardo de seguridad',
   CRITICO_ATO: 'posible robo de cuenta: envío en espera de seguridad',
 };
 

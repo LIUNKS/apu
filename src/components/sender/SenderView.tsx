@@ -93,6 +93,7 @@ function hadHoldInHistory(transfer: Transfer): boolean {
 export function SenderView() {
   const world = useDemoStore((s) => s.world);
   const activeScenario = useDemoStore((s) => s.activeScenario);
+  const resetVersion = useDemoStore((s) => s.resetVersion);
   const activeTransfer = useDemoStore((s) => s.activeTransfer);
   const pendingAssessment = useDemoStore((s) => s.pendingAssessment);
   const demoNow = useDemoStore((s) => s.demoNow);
@@ -142,7 +143,7 @@ export function SenderView() {
     setHoldHours(24);
     setKeyError(null);
     setShowBiometricPrompt(false);
-  }, [activeScenario]);
+  }, [activeScenario, resetVersion]);
 
   const normalizedTag = normalizeBelotagInput(recipientInput);
   const recipientAccount = normalizedTag

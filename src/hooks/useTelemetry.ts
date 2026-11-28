@@ -16,6 +16,7 @@ export interface UseTelemetryResult {
  */
 export function useTelemetry(): UseTelemetryResult {
   const activeScenario = useDemoStore((state) => state.activeScenario);
+  const resetVersion = useDemoStore((state) => state.resetVersion);
   const usePresetTelemetry = useDemoStore((state) => state.usePresetTelemetry);
 
   const [pastedRecipient, setPastedRecipient] = useState(false);
@@ -30,7 +31,7 @@ export function useTelemetry(): UseTelemetryResult {
 
   useEffect(() => {
     resetTelemetry();
-  }, [activeScenario, resetTelemetry]);
+  }, [activeScenario, resetVersion, resetTelemetry]);
 
   useEffect(() => {
     if (typeof document === 'undefined') return;
