@@ -17,20 +17,30 @@ Este spec concentra **todo lo que falta** tras integrar los bloques `01`–`07` 
 
 ## 1. Corrección pendiente en código
 
-- [ ] **Título de `ROJO` en `src/components/sender/RiskBanner.tsx`:**
+- [x] **Título de `ROJO` en `src/components/sender/RiskBanner.tsx`:**
   - **Problema:** `LEVEL_STYLES.ROJO.title` dice fijo `'Protección alta · Pregunta Llave'`. Si Rosa hace un envío `ROJO` con motivo `PAGO_NUEVO_SERVICIO`, la política lo envía a `EN_RESGUARDO_VENTANA` (sin Pregunta Llave) y el título del banner contradice la tarjeta de ventana reversible.
   - **Fix:** cambiar el título por defecto de `ROJO` a `'Protección alta · Riesgo elevado'` (o mostrar `'Protección alta · Pregunta Llave'` únicamente cuando `assessment.initialState === 'EN_RESGUARDO_LLAVE'`).
+  - **Hecho:** se aplican ambas opciones: el título por defecto es «Riesgo elevado» y solo se muestra «Pregunta Llave» cuando `initialState === 'EN_RESGUARDO_LLAVE'`.
 
 ## 2. Pulido visual opcional
 
-- [ ] **Tarjeta flotante en `ENFRIAMIENTO_ATO` (`src/components/sender/SenderView.tsx`):**
+- [x] **Tarjeta flotante en `ENFRIAMIENTO_ATO` (`src/components/sender/SenderView.tsx`):**
   - Actualmente la notificación simulada al Círculo de Confianza se renderiza debajo de la tarjeta bloqueada del atacante en el flujo vertical. Opcionalmente, superponerla sobre el contenedor del dispositivo comprometido para reforzar visualmente la separación entre la sesión del atacante y la alerta a Carlos/dispositivo habitual de Rosa ([04](04-vista-remitente.md#escenario-4-robo-de-cuenta)).
+  - **Hecho:** la notificación se superpone a la tarjeta bloqueada (margen negativo + `z-10` + sombra elevada + etiqueta «Dispositivo habitual de Rosa») sin salir del flujo del DOM, para no tapar contenido ni alterar el orden de lectura.
+
+## Re-verificación tras los fixes (rama `feat/cierre-qa`)
+
+- `npm test`: **6 archivos / 35 tests en verde**.
+- `npm run typecheck`: **0 errores**.
+- `npm run build`: **OK**.
+- `npm run simulate`: **sin cambios** (`73 / 11 / 10 / 6`, `metrics.json` idéntico).
+- Pendiente: el QA manual en navegador de las secciones 3 y 4 sigue abierto (requiere `npx vercel dev` con `GROQ_API_KEY`, axe DevTools y prueba de audio).
 
 ## 3. QA manual en navegador
 
 ### Entorno completo (`npx vercel dev`)
 - [ ] Verificar que `/api/ai-guard` responde `200` con `source: 'groq'` tanto en `EXPLAIN` (ÁMBAR/ROJO/CRÍTICO) como en `SEMANTIC_MATCH` (`Toby` vs `Tobi`), con latencia p95 `< 500 ms`.
-- [ ] Confirmar en el bundle de `npm run build` (`dist/assets/*.js`) que `GROQ_API_KEY` no aparece en el frontend.
+- [x] Confirmar en el bundle de `npm run build` (`dist/assets/*.js`) que `GROQ_API_KEY` no aparece en el frontend. *(Verificado: `grep -rE "GROQ_API_KEY|gsk_" dist/assets` sin coincidencias.)*
 
 ### Entorno sin API (`npm run dev`)
 - [ ] Confirmar que sin `/api/*` la app no rompe: `EXPLAIN` conserva la plantilla inmediata y `SEMANTIC_MATCH` usa el fallback local de Levenshtein (`"Tobi"` pasa con `0.75`).

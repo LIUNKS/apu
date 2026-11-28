@@ -782,19 +782,24 @@ export function SenderView() {
                   </span>
                 </CardDescription>
               </CardHeader>
-              <CardContent>
+              <CardContent className="pb-10">
                 <p className="text-xs font-medium text-[var(--text-secondary)]">
                   Esta sesión no puede liberar ni confirmar el envío durante el enfriamiento obligatorio.
                 </p>
               </CardContent>
             </Card>
 
-            {/* Notificación simulada al Círculo de Confianza y dispositivo habitual */}
+            {/* Notificación simulada al Círculo de Confianza y dispositivo habitual:
+                se superpone a la tarjeta del dispositivo comprometido para separar
+                visualmente la sesión del atacante de la alerta legítima. */}
             <div
               role="region"
               aria-label="Notificación simulada al Círculo de Confianza"
-              className="rounded-[var(--radius-card)] border-2 border-[var(--risk-critical-border)] bg-[var(--surface-card)] p-4 shadow-[var(--shadow-card)]"
+              className="relative z-10 mx-3 -mt-8 rounded-[var(--radius-card)] border-2 border-[var(--risk-critical-border)] bg-[var(--surface-card)] p-4 shadow-[0_12px_32px_-8px_rgba(0,0,0,0.35)]"
             >
+              <span className="mb-2 inline-flex items-center rounded-full bg-[var(--risk-critical-solid)] px-2.5 py-0.5 text-[11px] font-bold text-white">
+                Dispositivo habitual de Rosa
+              </span>
               <p className="text-xs font-bold uppercase tracking-wide text-[var(--risk-critical-ink)]">
                 Notificación simulada · Alerta enviada a Carlos (Madrid) y al dispositivo habitual de Rosa
               </p>
