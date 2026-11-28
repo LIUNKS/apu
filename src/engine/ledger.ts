@@ -275,6 +275,45 @@ export function cancelAndFreeze(
 }
 
 /**
+ * Spec 12 · Aprobación desde el celular habitual.
+ * La dueña aprueba un envío retenido por celular nuevo desde su `usualDevice`.
+ * Es la ÚNICA salida de ENFRIAMIENTO_ATO hacia ACREDITADO: nunca por tiempo,
+ * por el Círculo de Confianza ni por la IA. Devuelve el celular nuevo para
+ * que el store lo registre y su próximo envío ya no se retenga.
+ */
+export function approveFromUsualDevice(
+  t: Transfer,
+  senderAccount: Account,
+  deviceId: DeviceId,
+  now: Date,
+): LedgerResult & { registerDevice?: DeviceId } {
+  if (t.state !== 'ENFRIAMIENTO_ATO') {
+    throw new Error('Solo se puede aprobar un envío en ENFRIAMIENTO_ATO');
+  }
+  if (senderAccount.aputag !== t.request.from) {
+    throw new Error('La cuenta no corresponde al remitente del envío');
+  }
+  if (deviceId !== senderAccount.usualDevice) {
+    throw new Error('Solo el celular habitual puede aprobar');
+  }
+
+  // Vencido el enfriamiento, aprobar ya no acredita: aplica el vencimiento.
+  if (t.cooldownEndsAt && now.getTime() >= Date.parse(t.cooldownEndsAt)) {
+    return tick(t, now);
+  }
+
+  const amount = roundMoney(t.request.amount);
+  const deltas: BalanceDelta[] = [{ aputag: t.request.to, delta: amount }];
+  const newDevice = t.request.telemetry.deviceId;
+
+  return {
+    transfer: appendTransition(t, 'ACREDITADO', 'sender', deltas, now),
+    deltas,
+    registerDevice: senderAccount.devices.includes(newDevice) ? undefined : newDevice,
+  };
+}
+
+/**
  * Evalúa vencimientos de ventana reversible, plazo de Pregunta Llave y enfriamiento ATO.
  */
 export function tick(t: Transfer, now: Date): LedgerResult {

@@ -944,10 +944,7 @@ export function SenderView() {
             <Badge variant="secondary" className="min-w-0 max-w-[60%]">
               <LockKeyhole className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
               <span className="truncate">
-                Sesión bloqueada ·{' '}
-                <span className="font-[family-name:var(--font-mono)]">
-                  {activeTransfer.request.telemetry.deviceId}
-                </span>
+                Esperando aprobación
               </span>
             </Badge>
           ) : apuEnabled ? (

@@ -13,6 +13,7 @@ interface AtoLockCardProps {
 /**
  * Tarjeta única y serena para la sesión comprometida en `ENFRIAMIENTO_ATO`
  * (spec 11). Sin botones de acción: el atacante no puede liberar ni confirmar.
+ * Spec 12: solo se aprueba desde el celular habitual (TrustCircleAlertCard).
  * El único control posible es «Repetir audio» en Modo Accesible.
  */
 export function AtoLockCard({
@@ -44,7 +45,7 @@ export function AtoLockCard({
       <div className="flex items-center justify-between gap-3 bg-[#1C2220] px-4 py-2.5 text-white">
         <span className="inline-flex items-center gap-2 font-[family-name:var(--font-display)] text-sm font-bold">
           <LockKeyhole className="h-4 w-4 shrink-0" aria-hidden="true" />
-          Envío pausado · 30 min
+          Esperando tu aprobación
         </span>
         <span className="text-xs font-medium tabular-nums text-white/85">
           {remainingLabel}
@@ -53,7 +54,8 @@ export function AtoLockCard({
 
       <div className="space-y-3 px-4 py-3.5">
         <p className="text-sm font-medium leading-relaxed text-[var(--text-primary)]">
-          {assessment.explanation}
+          Aprueba este envío desde tu celular habitual. Si no fuiste tú, no hagas
+          nada: en 30 min se cancela y tu plata sigue en tu saldo.
         </p>
 
         {reasons.length > 0 && (
@@ -96,7 +98,8 @@ export function AtoLockCard({
         )}
 
         <p className="text-xs font-medium text-[var(--text-secondary)]">
-          Esta sesión no puede liberar ni confirmar el envío.
+          Esta sesión no puede liberar ni confirmar el envío. ¿No tienes tu
+          celular habitual? Contacta a soporte.
         </p>
       </div>
     </div>
