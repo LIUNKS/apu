@@ -1,31 +1,510 @@
 import { create } from 'zustand';
-import type { DemoScenarioId } from '@/shared/contracts';
+import {
+  assess,
+  cancelAndFreeze as engineCancelAndFreeze,
+  confirmSemanticMatch as engineConfirmSemanticMatch,
+  createTransfer,
+  evaluateGraphFlag,
+  recoverNow as engineRecoverNow,
+  releaseEarly as engineReleaseEarly,
+  report as engineReport,
+  submitAnswer as engineSubmitAnswer,
+  submitAppeal as engineSubmitAppeal,
+  tick as engineTick,
+  type SemanticChecker,
+} from '@/engine';
+import { roundMoney } from '@/engine/ledger';
+import {
+  createSeedWorld,
+  DEFAULT_DEMO_NOW,
+  DEMO_PRESETS,
+} from '@/engine/seed';
+import type {
+  AiGuardRequest,
+  AiGuardResponse,
+  AnswerOutcome,
+  BalanceDelta,
+  Belotag,
+  CommunityReport,
+  DemoScenarioId,
+  DeviceId,
+  HoldHours,
+  LedgerResult,
+  ReportKind,
+  ReportResult,
+  RiskAssessment,
+  SendRequest,
+  Transfer,
+  World,
+} from '@/shared/contracts';
+import { fallbackSemanticMatch } from '@/shared/inputGuard';
 
-interface DemoState {
+const ACCESSIBLE_STORAGE_KEY = 'apu:accessible-mode';
+
+function readAccessiblePreference(): boolean {
+  try {
+    return (
+      typeof window !== 'undefined' &&
+      window.localStorage.getItem(ACCESSIBLE_STORAGE_KEY) === 'true'
+    );
+  } catch {
+    return false;
+  }
+}
+
+function writeAccessiblePreference(enabled: boolean): void {
+  try {
+    if (typeof window !== 'undefined') {
+      window.localStorage.setItem(
+        ACCESSIBLE_STORAGE_KEY,
+        enabled ? 'true' : 'false',
+      );
+    }
+  } catch {
+    // Ignorar errores de almacenamiento en modo privado o entornos sin DOM
+  }
+}
+
+function applyDeltasToWorld(world: World, deltas: BalanceDelta[]): World {
+  if (deltas.length === 0) return world;
+  const accounts = { ...world.accounts };
+  for (const { belotag, delta } of deltas) {
+    const acc = accounts[belotag];
+    if (acc) {
+      accounts[belotag] = {
+        ...acc,
+        balance: roundMoney(acc.balance + delta),
+      };
+    }
+  }
+  return { ...world, accounts };
+}
+
+function applyLedgerResultToWorld(world: World, result: LedgerResult): World {
+  let nextWorld = applyDeltasToWorld(world, result.deltas);
+  const existingIdx = nextWorld.transfers.findIndex(
+    (t) => t.request.id === result.transfer.request.id,
+  );
+  const transfers =
+    existingIdx >= 0
+      ? nextWorld.transfers.map((t, i) =>
+          i === existingIdx ? result.transfer : t,
+        )
+      : [...nextWorld.transfers, result.transfer];
+
+  nextWorld = { ...nextWorld, transfers };
+
+  if (result.alert) {
+    nextWorld = {
+      ...nextWorld,
+      alerts: [...nextWorld.alerts, result.alert],
+    };
+  }
+  return nextWorld;
+}
+
+function applyGraphContagion(
+  world: World,
+  contagionReports: CommunityReport[],
+  flagged: Belotag[],
+): World {
+  if (contagionReports.length === 0 && flagged.length === 0) return world;
+  const flaggedSet = new Set<string>(flagged);
+  return {
+    ...world,
+    reports: [...world.reports, ...contagionReports],
+    graph: {
+      ...world.graph,
+      nodes: world.graph.nodes.map((node) =>
+        flaggedSet.has(node.id) ? { ...node, flagged: true } : node,
+      ),
+    },
+  };
+}
+
+const semanticChecker: SemanticChecker = async (req) => {
+  if (typeof fetch === 'undefined') {
+    return fallbackSemanticMatch(req.expected, req.candidate);
+  }
+  try {
+    const res = await fetch('/api/ai-guard', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(req satisfies AiGuardRequest),
+    });
+    if (!res.ok) {
+      return fallbackSemanticMatch(req.expected, req.candidate);
+    }
+    const data = (await res.json()) as AiGuardResponse;
+    if (data.task === 'SEMANTIC_MATCH' && typeof data.similar === 'boolean') {
+      return data;
+    }
+  } catch {
+    // Fallback local determinístico cuando /api no está disponible
+  }
+  return fallbackSemanticMatch(req.expected, req.candidate);
+};
+
+async function fetchExplainInBackground(
+  requestId: string,
+  assessment: RiskAssessment,
+  onResult: (requestId: string, text: string) => void,
+): Promise<void> {
+  if (assessment.level === 'VERDE' || typeof fetch === 'undefined') return;
+  try {
+    const factorLabels = [
+      ...assessment.floors.map((f) => f.reason),
+      ...assessment.factors.map((f) => f.label),
+    ].slice(0, 3);
+
+    const payload: AiGuardRequest = {
+      task: 'EXPLAIN',
+      level: assessment.level,
+      factors: factorLabels,
+      locale: 'es',
+    };
+    const res = await fetch('/api/ai-guard', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(payload),
+    });
+    if (!res.ok) return;
+    const data = (await res.json()) as AiGuardResponse;
+    if (data.task === 'EXPLAIN' && data.text.trim()) {
+      onResult(requestId, data.text.trim());
+    }
+  } catch {
+    // Mantiene la explicación determinística de plantilla
+  }
+}
+
+export interface DemoStore {
+  world: World;
   activeScenario: DemoScenarioId;
+  activeTransfer: Transfer | null;
+  pendingRequest: SendRequest | null;
+  pendingAssessment: RiskAssessment | null;
+  usePresetTelemetry: boolean;
+  demoNow: Date;
+  lastReportResult: ReportResult | null;
   isMonitorOpen: boolean;
   isAccessibleMode: boolean;
-  setScenario: (scenario: DemoScenarioId) => void;
+
+  loadScenario: (id: DemoScenarioId) => void;
+  reset: () => void;
+  togglePresetTelemetry: () => void;
   toggleMonitor: () => void;
   setMonitorOpen: (open: boolean) => void;
   toggleAccessibleMode: () => void;
   setAccessibleMode: (enabled: boolean) => void;
-  reset: () => void;
+  startSend: (req: Omit<SendRequest, 'id' | 'createdAt'>) => void;
+  confirmKeyQuestion: (opts: {
+    question: string;
+    answer: string;
+    holdHours: HoldHours;
+  }) => void;
+  submitAnswer: (candidate: string) => Promise<AnswerOutcome>;
+  confirmSemanticMatch: (accept: boolean) => void;
+  releaseEarly: () => void;
+  recoverNow: () => void;
+  cancelAndFreeze: (by: Belotag, deviceId?: DeviceId) => void;
+  reportScam: (target: Belotag, kind?: ReportKind) => void;
+  submitAppeal: (target: Belotag, reason?: string) => void;
+  advanceClock: (ms: number) => void;
+  simulateNextExpiry: () => void;
 }
 
-const INITIAL_STATE = {
-  activeScenario: 'verde' as DemoScenarioId,
-  isMonitorOpen: false,
-  isAccessibleMode: false,
-};
+function buildScenarioState(
+  id: DemoScenarioId,
+  isAccessibleMode: boolean,
+): Pick<
+  DemoStore,
+  | 'world'
+  | 'activeScenario'
+  | 'activeTransfer'
+  | 'pendingRequest'
+  | 'pendingAssessment'
+  | 'usePresetTelemetry'
+  | 'demoNow'
+  | 'lastReportResult'
+  | 'isAccessibleMode'
+> {
+  const demoNow = new Date(DEFAULT_DEMO_NOW.getTime());
+  const preset = DEMO_PRESETS[id];
+  const nextAccessible =
+    preset.defaultAccessibleMode !== undefined
+      ? preset.defaultAccessibleMode
+      : isAccessibleMode;
 
-export const useDemoStore = create<DemoState>((set) => ({
-  ...INITIAL_STATE,
-  setScenario: (activeScenario) => set({ activeScenario }),
-  toggleMonitor: () => set((state) => ({ isMonitorOpen: !state.isMonitorOpen })),
+  return {
+    world: createSeedWorld(demoNow),
+    activeScenario: id,
+    activeTransfer: null,
+    pendingRequest: null,
+    pendingAssessment: null,
+    usePresetTelemetry: preset.defaultPresetTelemetry,
+    demoNow,
+    lastReportResult: null,
+    isAccessibleMode: nextAccessible,
+  };
+}
+
+export const useDemoStore = create<DemoStore>((set, get) => ({
+  ...buildScenarioState('e1-remesa', readAccessiblePreference()),
+  isMonitorOpen: false,
+
+  loadScenario: (id) => {
+    const next = buildScenarioState(id, get().isAccessibleMode);
+    writeAccessiblePreference(next.isAccessibleMode);
+    set(next);
+  },
+
+  reset: () => {
+    const { activeScenario, isAccessibleMode } = get();
+    set(buildScenarioState(activeScenario, isAccessibleMode));
+  },
+
+  togglePresetTelemetry: () =>
+    set((state) => ({ usePresetTelemetry: !state.usePresetTelemetry })),
+
+  toggleMonitor: () =>
+    set((state) => ({ isMonitorOpen: !state.isMonitorOpen })),
+
   setMonitorOpen: (isMonitorOpen) => set({ isMonitorOpen }),
+
   toggleAccessibleMode: () =>
-    set((state) => ({ isAccessibleMode: !state.isAccessibleMode })),
-  setAccessibleMode: (isAccessibleMode) => set({ isAccessibleMode }),
-  reset: () => set(INITIAL_STATE),
+    set((state) => {
+      const next = !state.isAccessibleMode;
+      writeAccessiblePreference(next);
+      return { isAccessibleMode: next };
+    }),
+
+  setAccessibleMode: (isAccessibleMode) => {
+    writeAccessiblePreference(isAccessibleMode);
+    set({ isAccessibleMode });
+  },
+
+  startSend: (req) => {
+    const { world, demoNow } = get();
+    const requestId = `tx-${demoNow.getTime()}-${world.transfers.length}`;
+    const fullRequest: SendRequest = {
+      ...req,
+      id: requestId,
+      createdAt: demoNow.toISOString(),
+    };
+    const assessment = assess(fullRequest, world, demoNow);
+
+    if (assessment.initialState === 'EN_RESGUARDO_LLAVE') {
+      set({
+        pendingRequest: fullRequest,
+        pendingAssessment: assessment,
+        activeTransfer: null,
+      });
+    } else {
+      const ledgerResult = createTransfer(fullRequest, assessment, {}, demoNow);
+      set({
+        world: applyLedgerResultToWorld(world, ledgerResult),
+        activeTransfer: ledgerResult.transfer,
+        pendingRequest: null,
+        pendingAssessment: null,
+      });
+    }
+
+    void fetchExplainInBackground(requestId, assessment, (id, text) => {
+      set((state) => {
+        if (state.pendingAssessment?.requestId === id) {
+          return {
+            pendingAssessment: {
+              ...state.pendingAssessment,
+              explanation: text,
+              explanationSource: 'groq',
+            },
+          };
+        }
+        if (state.activeTransfer?.request.id === id) {
+          const updatedTransfer: Transfer = {
+            ...state.activeTransfer,
+            assessment: {
+              ...state.activeTransfer.assessment,
+              explanation: text,
+              explanationSource: 'groq',
+            },
+          };
+          return {
+            activeTransfer: updatedTransfer,
+            world: {
+              ...state.world,
+              transfers: state.world.transfers.map((t) =>
+                t.request.id === id ? updatedTransfer : t,
+              ),
+            },
+          };
+        }
+        return state;
+      });
+    });
+  },
+
+  confirmKeyQuestion: (opts) => {
+    const { pendingRequest, pendingAssessment, world, demoNow } = get();
+    if (!pendingRequest || !pendingAssessment) {
+      throw new Error('No hay una solicitud pendiente para Pregunta Llave');
+    }
+    const result = createTransfer(pendingRequest, pendingAssessment, opts, demoNow);
+    set({
+      world: applyLedgerResultToWorld(world, result),
+      activeTransfer: result.transfer,
+      pendingRequest: null,
+      pendingAssessment: null,
+    });
+  },
+
+  submitAnswer: async (candidate) => {
+    const { activeTransfer, demoNow } = get();
+    if (!activeTransfer) {
+      throw new Error('No hay un envío activo');
+    }
+    const result = await engineSubmitAnswer(
+      activeTransfer,
+      candidate,
+      semanticChecker,
+      demoNow,
+    );
+
+    const stateAfterAnswer = get();
+    let nextWorld = applyLedgerResultToWorld(stateAfterAnswer.world, result);
+
+    if (result.outcome === 'WRONG' || result.outcome === 'REJECTED_INPUT') {
+      const flagCheck = evaluateGraphFlag(
+        result.transfer.request.to,
+        nextWorld,
+        stateAfterAnswer.demoNow,
+      );
+      nextWorld = applyGraphContagion(
+        nextWorld,
+        flagCheck.contagionReports,
+        flagCheck.flagged,
+      );
+    }
+
+    set({
+      world: nextWorld,
+      activeTransfer: result.transfer,
+    });
+    return result.outcome;
+  },
+
+  confirmSemanticMatch: (accept) => {
+    const { activeTransfer, world, demoNow } = get();
+    if (!activeTransfer) return;
+    const result = engineConfirmSemanticMatch(activeTransfer, accept, demoNow);
+    set({
+      world: applyLedgerResultToWorld(world, result),
+      activeTransfer: result.transfer,
+    });
+  },
+
+  releaseEarly: () => {
+    const { activeTransfer, world, demoNow } = get();
+    if (!activeTransfer) return;
+    const result = engineReleaseEarly(activeTransfer, demoNow);
+    set({
+      world: applyLedgerResultToWorld(world, result),
+      activeTransfer: result.transfer,
+    });
+  },
+
+  recoverNow: () => {
+    const { activeTransfer, world, demoNow } = get();
+    if (!activeTransfer) return;
+    const result = engineRecoverNow(activeTransfer, demoNow);
+    set({
+      world: applyLedgerResultToWorld(world, result),
+      activeTransfer: result.transfer,
+    });
+  },
+
+  cancelAndFreeze: (by, deviceId) => {
+    const { activeTransfer, world, demoNow } = get();
+    if (!activeTransfer) return;
+    const senderAccount = world.accounts[activeTransfer.request.from];
+    if (!senderAccount) return;
+    const result = engineCancelAndFreeze(
+      activeTransfer,
+      by,
+      senderAccount,
+      demoNow,
+      deviceId,
+    );
+    set({
+      world: applyLedgerResultToWorld(world, result),
+      activeTransfer: result.transfer,
+    });
+  },
+
+  reportScam: (target, kind = 'REPORTE_ESTAFA') => {
+    const { activeTransfer, world, demoNow } = get();
+    const reporter: Belotag = activeTransfer?.request.from ?? '@rosa.lima';
+    const result = engineReport({ reporter, target, kind }, world, demoNow);
+    let nextWorld: World = {
+      ...world,
+      reports: [...world.reports, result.report],
+      alerts: [...world.alerts, result.alert],
+    };
+    nextWorld = applyGraphContagion(
+      nextWorld,
+      result.contagionReports,
+      result.flagged,
+    );
+    set({
+      world: nextWorld,
+      lastReportResult: result,
+    });
+  },
+
+  submitAppeal: (target, reason) => {
+    const { world, demoNow } = get();
+    const appeal = engineSubmitAppeal(
+      target,
+      demoNow,
+      reason,
+      world.appeals.length,
+    );
+    set({
+      world: {
+        ...world,
+        appeals: [...world.appeals, appeal],
+      },
+    });
+  },
+
+  advanceClock: (ms) => {
+    const { demoNow, activeTransfer, world } = get();
+    const nextNow = new Date(demoNow.getTime() + Math.max(0, ms));
+    if (!activeTransfer) {
+      set({ demoNow: nextNow });
+      return;
+    }
+    const result = engineTick(activeTransfer, nextNow);
+    set({
+      demoNow: nextNow,
+      world:
+        result.deltas.length > 0 || result.alert || result.transfer !== activeTransfer
+          ? applyLedgerResultToWorld(world, result)
+          : world,
+      activeTransfer: result.transfer,
+    });
+  },
+
+  simulateNextExpiry: () => {
+    const { activeTransfer, demoNow, advanceClock } = get();
+    if (!activeTransfer) return;
+    const expiryIso =
+      activeTransfer.windowEndsAt ??
+      activeTransfer.keyQuestion?.expiresAt ??
+      activeTransfer.cooldownEndsAt;
+    if (!expiryIso) return;
+    const deltaMs = Math.max(0, Date.parse(expiryIso) - demoNow.getTime());
+    advanceClock(deltaMs);
+  },
 }));

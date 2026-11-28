@@ -7,7 +7,7 @@ import { useDemoStore } from '@/store/useDemoStore';
 export function DemoToolbar() {
   const activeScenario = useDemoStore((state) => state.activeScenario);
   const isMonitorOpen = useDemoStore((state) => state.isMonitorOpen);
-  const setScenario = useDemoStore((state) => state.setScenario);
+  const loadScenario = useDemoStore((state) => state.loadScenario);
   const toggleMonitor = useDemoStore((state) => state.toggleMonitor);
   const reset = useDemoStore((state) => state.reset);
 
@@ -38,7 +38,7 @@ export function DemoToolbar() {
               <button
                 key={scenario.id}
                 type="button"
-                onClick={() => setScenario(scenario.id)}
+                onClick={() => loadScenario(scenario.id)}
                 aria-pressed={isActive}
                 className={cn(
                   'cursor-pointer rounded-lg px-3 py-1.5 text-xs font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--engine-accent)]',
