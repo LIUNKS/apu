@@ -67,8 +67,8 @@ Suma de factores, con tope en 100. Valores iniciales; se calibran en modo sombra
 | `TAB_RETURN_RUSH` | volvió desde otra pestaña ≤ 10 s antes de confirmar | +10 | Volviste de otra app y confirmaste rápido |
 | `PANIC_SPEED` | `msFormCompleteToConfirm` < 2000 | +15 | Confirmaste muy rápido |
 | `RECIPIENT_NEW` | no existe ningún transfer `ACREDITADO` previo del remitente a este belotag **y** el belotag no está en `frequentContacts` | +15 | Destinatario nuevo |
-| `RECIPIENT_AGE_24H` | cuenta receptora con < 24 h | +20 | Cuenta creada hace menos de un día |
-| `RECIPIENT_AGE_7D` | cuenta receptora con < 7 días (excluye la anterior) | +10 | Cuenta creada esta semana |
+| `RECIPIENT_AGE_24H` | cuenta receptora con < 24 h | +20 | Cuenta destino creada hace menos de un día |
+| `RECIPIENT_AGE_7D` | cuenta receptora con < 7 días (excluye la anterior) | +10 | Cuenta destino creada esta semana |
 | `AMOUNT_ATYPICAL` | `amount` > 3 × `avgSendAmount` | +15 | Monto mucho mayor a tu promedio |
 | `AMOUNT_SHARE_50` | `amount` > 50% del saldo | +10 | Más de la mitad de tu saldo |
 | `MULE_FAN_IN` | receptor recibió de ≥ 5 remitentes distintos en 24 h | +20 | Esta cuenta recibió de muchas personas hoy |
