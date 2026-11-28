@@ -24,11 +24,11 @@ Solo se invoca cuando hace falta: VERDE nunca la llama, y la coincidencia exacta
 
 ```
 GROQ_API_KEY=
-GROQ_MODEL=llama-3.1-8b-instant
+GROQ_MODEL=openai/gpt-oss-20b
 ```
 
   - `GROQ_API_KEY` solo vive en el servidor; nunca con prefijo `VITE_`.
-  - `GROQ_MODEL` por defecto es `llama-3.1-8b-instant` (latencia sub-segundo). Si la calidad en español no alcanza, se cambia a `llama-3.3-70b-versatile` sin tocar código.
+  - `GROQ_MODEL` por defecto es `openai/gpt-oss-20b` (Groq apagó `llama-3.1-8b-instant` y `llama-3.3-70b-versatile` el 16/08/2026). Es un modelo que razona: el endpoint le pide `reasoning_effort: 'low'` y reserva tokens extra para que el JSON no quede cortado. Si la calidad en español no alcanza, se cambia a `openai/gpt-oss-120b` sin tocar código.
 
 ## `SEMANTIC_MATCH`
 

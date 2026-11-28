@@ -19,7 +19,8 @@ import { buildExplanationTemplate } from '../src/shared/explain.js';
  */
 
 const GROQ_BASE_URL = 'https://api.groq.com/openai/v1';
-const DEFAULT_MODEL = 'llama-3.1-8b-instant';
+// Groq apagó llama-3.1-8b-instant el 16/08/2026; su reemplazo recomendado es gpt-oss-20b.
+const DEFAULT_MODEL = 'openai/gpt-oss-20b';
 const GROQ_TIMEOUT_MS = 1500;
 const MAX_EXPLANATION_CHARS = 160;
 
@@ -95,7 +96,19 @@ export type LlmCall = (input: {
   maxTokens: number;
 }) => Promise<string>;
 
+/**
+ * Modelos que «razonan» antes de responder (gpt-oss, qwen3, deepseek-r1): gastan
+ * tokens pensando, así que se les pide razonamiento bajo y se reserva espacio
+ * para que el JSON final no quede cortado.
+ */
+export function isReasoningModel(model: string): boolean {
+  return /gpt-oss|qwen3|deepseek-r1/i.test(model);
+}
+
+const REASONING_TOKEN_RESERVE = 512;
+
 export function createGroqCall(apiKey: string, model: string): LlmCall {
+  const reasoning = isReasoningModel(model);
   const client = new OpenAI({
     apiKey,
     baseURL: GROQ_BASE_URL,
@@ -106,7 +119,8 @@ export function createGroqCall(apiKey: string, model: string): LlmCall {
     const completion = await client.chat.completions.create({
       model,
       temperature,
-      max_tokens: maxTokens,
+      max_tokens: reasoning ? maxTokens + REASONING_TOKEN_RESERVE : maxTokens,
+      ...(reasoning ? { reasoning_effort: 'low' as const } : {}),
       response_format: { type: 'json_object' },
       messages: [
         { role: 'system', content: system },
@@ -151,8 +165,9 @@ async function semanticMatch(req: SemanticRequest, llm: LlmCall | null): Promise
       temperature: 0,
       maxTokens: 40,
     });
-  } catch {
+  } catch (err) {
     // Error de red, timeout o 429 → Levenshtein determinístico.
+    lastGroqError = describeGroqError(err);
     return fallbackSemanticMatch(req.expected, req.candidate);
   }
 
@@ -185,13 +200,34 @@ async function explain(req: ExplainRequest, llm: LlmCall | null): Promise<Explai
       maxTokens: 120,
     });
     const parsed = explainOutputSchema.safeParse(safeJson(raw));
-    if (!parsed.success) return fallback;
+    if (!parsed.success) {
+      lastGroqError = 'respuesta de Groq sin el JSON esperado';
+      return fallback;
+    }
     const text = parsed.data.text.trim();
-    if (text.length === 0 || text.length > MAX_EXPLANATION_CHARS) return fallback;
+    if (text.length === 0 || text.length > MAX_EXPLANATION_CHARS) {
+      lastGroqError = `frase de Groq fuera de rango (${text.length} caracteres)`;
+      return fallback;
+    }
     return { task: 'EXPLAIN', text, source: 'groq' };
-  } catch {
+  } catch (err) {
+    lastGroqError = describeGroqError(err);
     return fallback;
   }
+}
+
+/**
+ * Motivo del último error de Groq en esta invocación, para diagnosticar en los
+ * Logs de Vercel y en la cabecera `X-AI-Guard-Reason`. Solo guarda código y
+ * mensaje de Groq: nunca la pregunta ni las respuestas.
+ */
+let lastGroqError: string | null = null;
+
+function describeGroqError(err: unknown): string {
+  const e = err as { status?: number; code?: string; name?: string; error?: { message?: string }; message?: string };
+  const status = e?.status ?? e?.name ?? 'error';
+  const detail = e?.error?.message ?? e?.code ?? e?.message ?? '';
+  return `${status} ${String(detail)}`.replace(/\s+/g, ' ').trim().slice(0, 200);
 }
 
 function safeJson(raw: string): unknown {
@@ -236,6 +272,7 @@ export default async function handler(req: VercelRequest, res: VercelResponse): 
   const llm = apiKey ? createGroqCall(apiKey, model) : null;
 
   const startedAt = performance.now();
+  lastGroqError = apiKey ? null : 'sin GROQ_API_KEY en este entorno';
   const body = readBody(req);
   const result = await runAiGuard(body, llm);
 
@@ -252,8 +289,15 @@ export default async function handler(req: VercelRequest, res: VercelResponse): 
       source: result.source,
       fallback: result.source === 'fallback',
       latencyMs: Math.round(performance.now() - startedAt),
+      model,
+      ...(result.source === 'fallback' && lastGroqError ? { reason: lastGroqError } : {}),
     }),
   );
 
+  // Diagnóstico sin datos sensibles: modelo y, si cayó al respaldo, el motivo.
+  res.setHeader('X-AI-Guard-Model', model);
+  if (result.source === 'fallback' && lastGroqError) {
+    res.setHeader('X-AI-Guard-Reason', lastGroqError.replace(/[^\x20-\x7E]/g, '?'));
+  }
   res.status(200).json(result);
 }

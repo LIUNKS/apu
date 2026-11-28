@@ -47,7 +47,7 @@ La base del proyecto ya está subida (Vite, TypeScript, Tailwind, shadcn/ui, Ver
 | `src/store/useDemoStore.ts` | Se amplía con el mundo, el reloj de demo y las acciones del motor. |
 | `src/hooks/useTelemetry.ts` | Se reemplaza por el `TelemetrySnapshot` de [01](01-contratos.md). |
 | `api/ai-guard.ts` | El placeholder se implementa según [03](03-ai-guard.md). |
-| `.env.example` | Se añade `GROQ_MODEL=llama-3.1-8b-instant`. |
+| `.env.example` | Se añade `GROQ_MODEL` (hoy `openai/gpt-oss-20b`; Groq apagó `llama-3.1-8b-instant` el 16/08/2026). |
 | `package.json` | Se añaden `vitest`, `zod`, `tsx` y los scripts `test` y `simulate`. |
 | `tsconfig.json` | Se añade `"scripts"` en `"include"` para validar `scripts/simulate.ts` en `npm run typecheck`. |
 | `README.md` (raíz) | Se crea (dueño Ander) explicando cómo levantar la demo (`npx vercel dev`) y correr `npm run simulate`. |

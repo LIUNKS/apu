@@ -98,3 +98,12 @@ describe('ai-guard · validación', () => {
     expect(await runAiGuard('hola', null)).toBeNull();
   });
 });
+
+describe('ai-guard · modelo', () => {
+  it('reconoce los modelos que razonan (gpt-oss, qwen3) y no los llama', async () => {
+    const { isReasoningModel } = await import('../api/ai-guard');
+    expect(isReasoningModel('openai/gpt-oss-20b')).toBe(true);
+    expect(isReasoningModel('qwen/qwen3.8-27b')).toBe(true);
+    expect(isReasoningModel('llama-3.1-8b-instant')).toBe(false);
+  });
+});

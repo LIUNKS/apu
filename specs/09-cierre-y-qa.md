@@ -62,6 +62,6 @@ Este spec concentra **todo lo que falta** tras integrar los bloques `01`–`07` 
 ## 5. Release a `main`, Vercel y pitch
 
 - [ ] Abrir PR `develop` → `main` y hacer merge tras completar los puntos 1, 3 y 4.
-- [ ] Configurar `GROQ_API_KEY` y `GROQ_MODEL=llama-3.1-8b-instant` en las Environment Variables del proyecto en Vercel.
+- [ ] Configurar `GROQ_API_KEY` y `GROQ_MODEL=openai/gpt-oss-20b` en las Environment Variables del proyecto en Vercel.
 - [ ] Validar el despliegue público en Vercel (URL raíz con toolbar visible, `?demo=0` y `/api/ai-guard`).
 - [ ] Ensayar el pitch de 3 minutos usando las cifras reales de `src/engine/metrics.json` (`90%` legítimos sin fricción, `100%` estafas interceptadas, `1` falso positivo) presentadas explícitamente como **datos sintéticos** ([07](07-escenarios-y-seed.md#métricas-sintéticas-scriptssimulatets)).
