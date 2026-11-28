@@ -10,7 +10,7 @@ Specs técnicos derivados del **Plan Consolidado del Equipo** (Notion, versión 
 Una capa antifraude **pre-confirmación** que se integra en el flujo de envío de Belo:
 
 - **Cero fricción** para envíos legítimos (~91%).
-- **Política determinística y auditable** decide el nivel de riesgo (VERDE, ÁMBAR, ROJO, CRÍTICO_ATO).
+- **Política determinística y auditable** decide el nivel de riesgo (`VERDE`, `AMBAR`, `ROJO`, `CRITICO_ATO`).
 - La **fricción se traslada al estafador** (Pregunta Llave, ventana reversible, enfriamiento).
 - **Ninguna IA mueve ni libera dinero.** Groq solo redacta explicaciones y detecta similitud semántica; la autorización final siempre es humana o una coincidencia exacta preautorizada por el remitente.
 
@@ -18,13 +18,14 @@ Una capa antifraude **pre-confirmación** que se integra en el flujo de envío d
 
 | # | Spec | Dueño | Archivos |
 |---|---|---|---|
-| 01 | [Contratos compartidos](01-contratos.md) | Todos (lo cierra Dev 4) | `src/shared/contracts.ts`, `src/shared/inputGuard.ts` |
-| 02 | [Motor portable](02-motor.md) | Dev 4 | `src/engine/` (salvo `seed.ts` y `metrics.json`), `src/store/useDemoStore.ts` |
-| 03 | [Adaptador IA (ai-guard)](03-ai-guard.md) | Dev 5 | `api/ai-guard.ts` |
-| 04 | [Vista Remitente + Telemetría + Accesibilidad](04-vista-remitente.md) | Dev 1 | `src/components/sender/`, `src/hooks/useTelemetry.ts` |
-| 05 | [Vista Destinatario + Toolbar de demo](05-vista-destinatario.md) | Dev 2 | `src/components/receiver/`, `src/components/DemoToolbar.tsx` |
-| 06 | [Panel Vista Motor APU](06-vista-motor.md) | Dev 3 | `src/components/monitor/` |
-| 07 | [Escenarios, seed y métricas sintéticas](07-escenarios-y-seed.md) | Dev 5 | `src/engine/seed.ts`, `src/engine/metrics.json`, `scripts/simulate.ts` |
+| 01 | [Contratos compartidos](01-contratos.md) | Todos (lo cierra Johann) | `src/shared/contracts.ts`, `src/shared/inputGuard.ts`, `src/shared/explain.ts` |
+| 02 | [Motor portable](02-motor.md) | Johann | `src/engine/` (salvo `seed.ts` y `metrics.json`), `src/store/useDemoStore.ts` |
+| 03 | [Adaptador IA (ai-guard)](03-ai-guard.md) | Ander | `api/ai-guard.ts`, `.env.example` |
+| 04 | [Vista Remitente + Telemetría + Accesibilidad](04-vista-remitente.md) | Pablo | `src/components/sender/`, `src/hooks/useTelemetry.ts`, `src/index.css` |
+| 05 | [Vista Destinatario + Toolbar de demo](05-vista-destinatario.md) | Gonzalo | `src/components/receiver/`, `src/components/DemoToolbar.tsx` |
+| 06 | [Panel Vista Motor APU](06-vista-motor.md) | Ander | `src/components/monitor/` |
+| 07 | [Escenarios, seed y métricas sintéticas](07-escenarios-y-seed.md) | Gonzalo | `src/engine/seed.ts`, `src/engine/metrics.json`, `scripts/simulate.ts` |
+| 08 | [Distribución del equipo (4 integrantes)](08-distribucion-equipo.md) | Todo el equipo | Reglas de ramas, fases y propiedad de archivos |
 
 **Regla de oro para trabajar en paralelo:** cada dev solo toca sus archivos. Lo compartido vive en `src/shared/`; cualquier cambio ahí se avisa al equipo antes de hacer merge.
 
@@ -42,7 +43,9 @@ La base del proyecto ya está subida (Vite, TypeScript, Tailwind, shadcn/ui, Ver
 | `src/hooks/useTelemetry.ts` | Se reemplaza por el `TelemetrySnapshot` de [01](01-contratos.md). |
 | `api/ai-guard.ts` | El placeholder se implementa según [03](03-ai-guard.md). |
 | `.env.example` | Se añade `GROQ_MODEL=llama-3.1-8b-instant`. |
-| `package.json` | Se añaden `vitest`, `zod` y los scripts `test` y `simulate`. |
+| `package.json` | Se añaden `vitest`, `zod`, `tsx` y los scripts `test` y `simulate`. |
+| `tsconfig.json` | Se añade `"scripts"` en `"include"` para validar `scripts/simulate.ts` en `npm run typecheck`. |
+| `README.md` (raíz) | Se crea (dueño Ander) explicando cómo levantar la demo (`npx vercel dev`) y correr `npm run simulate`. |
 
 ## Cómo levantarlo
 
@@ -54,7 +57,7 @@ La base del proyecto ya está subida (Vite, TypeScript, Tailwind, shadcn/ui, Ver
 
 1. **La IA nunca decide ni mueve dinero.** Solo la política fija (`src/engine/policy.ts`) asigna niveles. Solo el remitente (o una coincidencia exacta que él preautorizó) acredita fondos en la Pregunta Llave.
 2. **El dinero en resguardo nunca sale.** Hasta acreditarse, el envío está *pendiente*. Si no se completa, la plata **sigue en el saldo de Rosa**. En textos de UI y pitch evitamos decir que «rebota» o «se devuelve»: decimos «el envío no se completó».
-3. **El paso del tiempo nunca acredita en la Pregunta Llave ni en CRÍTICO.** Vencer el plazo siempre devuelve la plata al saldo disponible.
+3. **El paso del tiempo nunca acredita en la Pregunta Llave ni en CRÍTICO.** Vencer el plazo siempre libera el resguardo y la plata sigue en el saldo disponible.
 4. **Reloj inyectado.** Toda función del motor recibe `now`; nada en `src/engine/` lee el reloj del sistema.
 5. **Sin datos reales.** Todo es sintético. Las métricas se calculan con código (`scripts/simulate.ts`), no se escriben a mano.
 6. **Sin sesgo por origen.** El motor no usa nacionalidad, etnia, país ni corredor migratorio como señal.
@@ -70,7 +73,7 @@ La base del proyecto ya está subida (Vite, TypeScript, Tailwind, shadcn/ui, Ver
 | **belotag** | Usuario de Belo (`@carlos.madrid`). |
 | **device_id** | Identificador simulado del dispositivo que usa cada cuenta. |
 | **Pregunta Llave** | Pregunta que el remitente escribe y que solo el familiar real sabría responder. |
-| **EN_RESGUARDO** | Estado en que la plata está retenida por Belo: no está disponible para el remitente ni acreditada al receptor. |
+| **EN_RESGUARDO (ventana / llave)** | Estados `EN_RESGUARDO_VENTANA` y `EN_RESGUARDO_LLAVE` en que la plata está retenida por Belo: no está disponible para el remitente ni acreditada al receptor. |
 | **ATO** | *Account takeover*, robo de cuenta. |
 | **Círculo de Confianza** | 1 o 2 contactos (Carlos) que reciben alertas críticas y pueden cancelar o congelar en un toque. |
 | **Mula** | Cuenta que recibe plata de muchas víctimas y la saca rápido. |

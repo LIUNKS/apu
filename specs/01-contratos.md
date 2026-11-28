@@ -80,6 +80,7 @@ export interface RiskAssessment {
   factors: RiskFactor[];               // ordenados de mayor a menor
   floors: LevelFloor[];                // reglas que suben el nivel por encima del score
   level: RiskLevel;                    // resultado final de la política
+  initialState: TransferState;         // estado inicial calculado por policy.ts (paso 4)
   policyVersion: string;               // p. ej. 'policy@1.0.0'
   explanation: string;                 // siempre presente: plantilla al instante; Groq puede reemplazarla después
   explanationSource: 'template' | 'groq';
@@ -171,7 +172,13 @@ export interface Transfer {
   keyQuestion?: KeyQuestion;           // solo con Pregunta Llave
   windowEndsAt?: ISODate;              // solo en ventana reversible
   cooldownEndsAt?: ISODate;            // solo en CRÍTICO
-  history: { at: ISODate; from: TransferState | null; to: TransferState; by: TransitionActor }[];
+  history: {
+    at: ISODate;
+    from: TransferState | null;
+    to: TransferState;
+    by: TransitionActor;
+    deltas: BalanceDelta[];
+  }[];
 }
 
 /** Impacto contable de una transición. El store aplica los deltas; nunca recalcula saldos por su cuenta. */
@@ -183,6 +190,40 @@ export interface BalanceDelta {
 export interface LedgerResult {
   transfer: Transfer;
   deltas: BalanceDelta[];
+  alert?: InternalAlert;               // p. ej. al vencer ENFRIAMIENTO_ATO
+}
+
+// ---------- Mundo, presets y métricas compartidas ----------
+export interface World {
+  accounts: Record<Belotag, Account>;
+  transfers: Transfer[];               // incluye el historial previo del seed
+  reports: CommunityReport[];
+  alerts: InternalAlert[];
+  appeals: Appeal[];
+  graph: { nodes: GraphNode[]; edges: GraphEdge[] };
+}
+
+export interface DemoPreset {
+  id: DemoScenarioId;
+  label: string;
+  shortLabel: string;
+  from: Belotag;
+  to: Belotag;
+  amount: Money;
+  purpose: SendPurpose;
+  telemetry: TelemetrySnapshot;
+  defaultPresetTelemetry: boolean;
+  defaultAccessibleMode?: boolean;
+}
+
+export interface MetricsSummary {
+  seed: number;
+  total: number;
+  policyVersion: string;
+  byLevel: Record<RiskLevel, number>;
+  legitWithoutFriction: number;
+  scamsIntercepted: number;
+  falsePositives: number;
 }
 
 // ---------- Resultado de un intento de Pregunta Llave ----------
@@ -203,23 +244,38 @@ export type AiGuardResponse =
   | { task: 'EXPLAIN'; text: string; source: 'groq' | 'fallback' };
 ```
 
-## Validador compartido de entrada
+## Utilidades compartidas (`src/shared/`)
 
-**Archivo:** `src/shared/inputGuard.ts` · **Dueño:** Dev 4 · **Lo usan:** `src/engine/keyQuestion.ts` y `api/ai-guard.ts`
+**Dueño:** Dev 4 · **Lo usan:** `src/engine/` y `api/ai-guard.ts` (vía import relativo `../src/shared/...` para compatibilidad ESM en Vercel).
 
-Una sola función pura, para que el motor y el endpoint nunca filtren distinto:
+### Validador y fallback de similitud (`src/shared/inputGuard.ts`)
+
+Una sola fuente de verdad para que el motor y el endpoint nunca filtren distinto:
 
 ```ts
 export function normalizeAnswer(raw: string): string;        // minúsculas, sin tildes, sin signos, espacios colapsados
 export function isSuspiciousAnswer(raw: string): boolean;    // true → REJECTED_INPUT
+export function fallbackSemanticMatch(
+  expected: string,
+  candidate: string,
+): Extract<AiGuardResponse, { task: 'SEMANTIC_MATCH' }>;     // Levenshtein normalizado sobre respuestas normalizadas; ratio >= 0.75
 
-// Se evalúa sobre el texto normalizado (sin tildes), con límites de palabra para no
+// Caracteres estructurales o delimitadores de prompt (incluye '<' y '>' para proteger <dato>)
+const RAW_INJECTION_PATTERN = /[{}<>]|```/;
+// Palabras clave sobre el texto normalizado (sin tildes), con límites de palabra para no
 // rechazar respuestas legítimas como "trueno", "trueque" o "incorrecto".
-const INJECTION_PATTERN =
-  /(\b(ignora|ignore|responde|sistema|prompt|true|correcto)\b|[{}]|```)/i;
+const WORD_INJECTION_PATTERN = /\b(ignora|ignore|responde|sistema|prompt|true|correcto)\b/i;
 ```
 
-`isSuspiciousAnswer` devuelve `true` si el texto tiene más de 40 caracteres, más de 6 palabras o coincide con `INJECTION_PATTERN`. Las llaves y comillas triples se buscan en el texto original, antes de normalizar.
+`isSuspiciousAnswer` devuelve `true` si `raw` supera 40 caracteres, tiene más de 6 palabras, coincide con `RAW_INJECTION_PATTERN` (antes de normalizar) o si `normalizeAnswer(raw)` coincide con `WORD_INJECTION_PATTERN`.
+
+### Plantillas de explicación (`src/shared/explain.ts`)
+
+```ts
+export function buildExplanationTemplate(level: RiskLevel, factorLabels: string[]): string;
+```
+
+Genera en 1 frase (≤ 160 caracteres) la explicación determinística inmediata usando el nivel y hasta 3 etiquetas de factores/pisos; la usan `src/engine/riskEngine.ts` y el fallback de `api/ai-guard.ts`.
 
 ## Reglas del contrato
 

@@ -1,6 +1,6 @@
 # 05 · Vista Destinatario + Toolbar de demo
 
-**Dueño:** Dev 2 · **Archivos:** `src/components/receiver/` (hoy `ReceiverView.tsx`), `src/components/DemoToolbar.tsx` · **Depende de:** [01](01-contratos.md), store de [02](02-motor.md)
+**Dueño:** Dev 2 · **Archivos:** `src/components/receiver/` (hoy `ReceiverView.tsx`), `src/components/DemoToolbar.tsx` · **Depende de:** [01](01-contratos.md), store de [02](02-motor.md), presets de [07](07-escenarios-y-seed.md)
 
 Pantalla derecha de la demo. Según el escenario, quien cobra es Carlos real, un freelancer, un estafador o el destino de un atacante. Es **apoyo** de la historia de Rosa: debe entenderse en un vistazo.
 
@@ -15,7 +15,7 @@ Pantalla derecha de la demo. Según el escenario, quien cobra es Carlos real, un
 | `ENFRIAMIENTO_ATO` | «Operación retenida por verificación de seguridad — aún no acreditado.» |
 | `NO_COMPLETADO` | «Este envío no se completó.» Sin decir si la respuesta estaba cerca. |
 | `CANCELADO_CONGELADO` | «Operación cancelada por seguridad.» |
-| Cuenta marcada por reportes | Banner discreto con el botón **«Esto es un error»**, que llama a `submitAppeal(target, now)` del store y muestra «Recibimos tu apelación». |
+| Cuenta marcada por reportes | Banner discreto con el botón **«Esto es un error»**, que llama a `submitAppeal(target)` del store (el store inyecta `demoNow`) y muestra «Recibimos tu apelación». |
 
 Reglas:
 - Cada respuesta pasa por `submitAnswer` del store; la vista no decide nada.
@@ -25,7 +25,7 @@ Reglas:
 
 Ya existe en `main`; se amplía. **Visible por defecto**, para que el jurado la vea al abrir la URL raíz de Vercel. Solo se oculta con `?demo=0` (útil para grabar una toma limpia).
 
-- **Presets** de los escenarios de [07](07-escenarios-y-seed.md), uno por `DemoScenarioId`: cargan cuentas, dispositivos, reportes y el `deviceId` activo.
+- **Presets** de los escenarios de [07](07-escenarios-y-seed.md), uno por `DemoScenarioId`: llaman `loadScenario(id)`, que reinicia `world` al seed limpio y precarga cuentas, dispositivos, formulario y el `deviceId` activo.
   - Los ids y etiquetas actuales de `src/engine/seed.ts` (`verde`, `ambar`, `rojo`, `critico_ato`, con el Escenario 2 como ámbar) **no coinciden con el plan** y se reemplazan por los de [01](01-contratos.md).
 - **Telemetría del escenario** (interruptor, activo por defecto en `e2-suplantacion` y `e3a-familiar`): el envío usa la telemetría precargada del preset (`source: 'preset'`) en lugar de la medida. Así, si el presentador se detiene a explicar antes de pulsar «Enviar», el score no cae de ROJO a ÁMBAR. Con el interruptor apagado se usa la captura real.
 - **«Simular vencimiento»:** adelanta el reloj del store hasta el próximo vencimiento (ventana, plazo de la llave o enfriamiento).

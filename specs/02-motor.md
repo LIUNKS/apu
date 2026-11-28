@@ -9,12 +9,13 @@ TypeScript puro, **sin React ni dependencias de navegador**, para que Belo pueda
 Los archivos marcados con *(existe)* ya están como stub en `main`; se completan, no se renombran.
 
 ```
-src/shared/inputGuard.ts  # Validador compartido de respuestas (ver 01)
+src/shared/
+  inputGuard.ts    # Validador compartido y fallback Levenshtein (ver 01)
+  explain.ts       # Plantillas determinísticas compartidas (ver 01)
 src/engine/
-  riskEngine.ts    # (existe) Fachada de assess(): usa score.ts y policy.ts
+  riskEngine.ts    # (existe) Fachada de assess(): usa score.ts, policy.ts y shared/explain.ts
   score.ts         # Capa 2: score 0–100 con factores legibles
   policy.ts        # Capa 2: niveles, pisos y regla ATO (POLICY_VERSION)
-  explain.ts       # Plantillas determinísticas de explicación (respuesta inmediata)
   reputation.ts    # Reputación comunitaria ponderada (Ander)
   graphStore.ts    # (existe) Grafo belotag <-> device_id y contagio regional
   ledger.ts        # (existe) Máquina de estados del dinero y BalanceDelta
@@ -40,22 +41,17 @@ submitAnswer(t: Transfer, candidate: string, ai: SemanticChecker, now: Date):
 confirmSemanticMatch(t: Transfer, accept: boolean, now: Date): LedgerResult  // solo el remitente
 releaseEarly(t: Transfer, now: Date): LedgerResult                           // solo ventana reversible, biometría simulada
 recoverNow(t: Transfer, now: Date): LedgerResult                             // "Recuperar mi plata ahora"
-cancelAndFreeze(t: Transfer, by: Belotag, now: Date): LedgerResult           // CRÍTICO: dueño o círculo
+cancelAndFreeze(t: Transfer, by: Belotag, senderAccount: Account, now: Date, deviceId?: DeviceId): LedgerResult // CRÍTICO: dueño (device habitual) o círculo
 tick(t: Transfer, now: Date): LedgerResult                                   // vencimientos de ventana, plazo y enfriamiento
 report(input: { reporter: Belotag; target: Belotag; kind: ReportKind }, world: World, now: Date): ReportResult
-submitAppeal(target: Belotag, now: Date, reason?: string): Appeal
+evaluateGraphFlag(target: Belotag, world: World, now: Date): { contagionReports: CommunityReport[]; flagged: Belotag[] }
+submitAppeal(target: Belotag, now: Date, reason?: string, existingCount?: number): Appeal
 ```
 
 ```ts
-// Definido en src/engine/index.ts (no es contrato compartido)
-interface World {
-  accounts: Record<Belotag, Account>;
-  transfers: Transfer[];          // incluye el historial previo del seed
-  reports: CommunityReport[];
-  appeals: Appeal[];
-  graph: { nodes: GraphNode[]; edges: GraphEdge[] };
-}
-type SemanticChecker = (req: Extract<AiGuardRequest, { task: 'SEMANTIC_MATCH' }>) =>
+// World viene de src/shared/contracts.ts (01) para evitar ciclos con seed.ts.
+// Definido en src/engine/index.ts:
+export type SemanticChecker = (req: Extract<AiGuardRequest, { task: 'SEMANTIC_MATCH' }>) =>
   Promise<Extract<AiGuardResponse, { task: 'SEMANTIC_MATCH' }>>;
 ```
 
@@ -83,24 +79,25 @@ Suma de factores, con tope en 100. Valores iniciales; se calibran en modo sombra
 
 Orden de evaluación:
 
-1. **Regla ATO** (manda sobre todo): si `deviceId` no está en `account.devices` **o** `amount` > 90% del saldo → `CRITICO_ATO`.
+1. **Regla ATO** (manda sobre todo): si `deviceId` no está en `account.devices` **o** `amount` > 90% del saldo → `CRITICO_ATO`, y añade un `LevelFloor` explicativo a `assessment.floors` (p. ej. `{ level: 'CRITICO_ATO', reason: 'Dispositivo no reconocido o monto > 90% del saldo' }`).
 2. **Nivel por score:** `< 30` → VERDE · `30–59` → ÁMBAR · `≥ 60` → ROJO.
 3. **Pisos** (solo suben el nivel, nunca lo bajan):
    - `purpose = PAGO_NUEVO_SERVICIO` y destinatario nuevo → mínimo ÁMBAR («Pago a alguien nuevo»).
    - Reputación comunitaria con 1 reporte fuerte (`effectiveWeight ≥ 1,0`) → mínimo ÁMBAR.
    - Reputación con ≥ 2 reporteros fuertes distintos (`strongReporters ≥ 2`) → mínimo ROJO.
-4. **Modo de respuesta** (define el **estado** inicial del transfer, no el nivel):
-   - ROJO con `purpose = FAMILIA_AMIGO` → `EN_RESGUARDO_LLAVE` (Pregunta Llave).
-   - ROJO con `purpose = PAGO_NUEVO_SERVICIO` → `EN_RESGUARDO_VENTANA` (no hay familiar que responda), con la explicación de riesgo alto.
-   - ÁMBAR → `EN_RESGUARDO_VENTANA` (10 min).
+4. **Modo de respuesta** (calcula `assessment.initialState`, no cambia `level`):
+   - `VERDE` → `ACREDITADO`.
+   - `AMBAR`, o `ROJO` con `purpose = PAGO_NUEVO_SERVICIO` → `EN_RESGUARDO_VENTANA` (no hay familiar que responda; conserva la explicación de riesgo alto).
+   - `ROJO` con `purpose = FAMILIA_AMIGO` → `EN_RESGUARDO_LLAVE` (Pregunta Llave).
+   - `CRITICO_ATO` → `ENFRIAMIENTO_ATO`.
 
-La política devuelve siempre `factors` y `floors`: el panel los muestra tal cual. **El LLM nunca participa en esta decisión.**
+La política devuelve siempre `factors`, `floors` e `initialState`: el panel y la vista remitente los usan tal cual sin duplicar reglas. **El LLM nunca participa en esta decisión.**
 
-## Explicación (`explain.ts`)
+## Explicación
 
-`assess()` es síncrono y **siempre** devuelve `explanation` al instante con una plantilla determinística (`explanationSource: 'template'`), construida con el nivel y las etiquetas de los 3 factores principales. Así la UI nunca espera a la red.
+`assess()` es síncrono y **siempre** devuelve `explanation` al instante llamando a `buildExplanationTemplate(level, factorLabels)` de `src/shared/explain.ts` (`explanationSource: 'template'`), construida con el nivel y las etiquetas de los 3 factores principales (o el motivo de `floors` cuando existe piso/ATO). Así la UI nunca espera a la red.
 
-Después, **solo en ÁMBAR, ROJO y CRÍTICO_ATO**, el store llama en segundo plano a `/api/ai-guard` (`task: 'EXPLAIN'`). Si responde, reemplaza `explanation` y pone `explanationSource: 'groq'`; si falla, se queda la plantilla. VERDE nunca llama a la IA.
+Después, **solo en ÁMBAR, ROJO y CRÍTICO_ATO**, el store llama en segundo plano a `/api/ai-guard` (`task: 'EXPLAIN'`). Si responde y el `requestId` sigue activo en `activeTransfer` o `pendingAssessment`, reemplaza `explanation` y pone `explanationSource: 'groq'`; si falla o cambió el escenario, se ignora o se queda la plantilla. VERDE nunca llama a la IA.
 
 ## Reputación comunitaria (`reputation.ts`, aporte de Ander)
 
@@ -118,7 +115,8 @@ Después, **solo en ÁMBAR, ROJO y CRÍTICO_ATO**, el store llama en segundo pla
 - `BLOQUEO` aporta la mitad de su peso; `REPORTE_ESTAFA` aporta el peso completo.
 - **Decaimiento:** vida media de 30 días (`peso × 0,5^(días/30)`), calculado con el `now` recibido.
 - Para quien bloquea, el bloqueo es total: el objetivo no puede enviarle, cobrarle ni aparecer en su lista.
-- `publicHint`: nunca muestra un número. Ejemplo: «Cuenta reciente · alertas en Perú y Colombia».
+- `publicHint`: nunca muestra un número. Ejemplo: «Cuenta reciente · alertas en Perú y Colombia». Al resolver países de los reporteros, ignora `'apu-graph'` (solo consulta `world.accounts[r.reporter]` cuando `r.reporter !== 'apu-graph'`).
+- **IDs determinísticos:** todos los IDs generados en el motor (`CommunityReport`, `InternalAlert`, `Appeal`) se derivan de parámetros de entrada + `now.getTime()` + un índice secuencial (p. ej. `existingCount`), sin `crypto.randomUUID()` ni `Date.now()`.
 
 **Doble umbral:**
 1. **Alerta interna** (`InternalAlert`) desde el **primer** reporte. Prioridad ALTA si el reporte pesa ≥ 1,0 o el objetivo tiene `MULE_FAN_IN`; NORMAL con peso 0,3; BAJA con peso 0,1. No afecta al usuario.
@@ -126,17 +124,18 @@ Después, **solo en ÁMBAR, ROJO y CRÍTICO_ATO**, el store llama en segundo pla
 
 ## Apelaciones (`appeals.ts`)
 
-`submitAppeal(target, now, reason?)` crea un `Appeal` con `status: 'RECIBIDA'`. El store lo guarda en `world.appeals` y el panel lo lista en la sección de reputación ([06](06-vista-motor.md)). En la demo no cambia pesos ni estados: demuestra que existe la vía de reclamo.
+`submitAppeal(target, now, reason?, existingCount?)` crea un `Appeal` con `status: 'RECIBIDA'` e ID determinístico. El store lo guarda en `world.appeals` y el panel lo lista en la sección de reputación ([06](06-vista-motor.md)). En la demo no cambia pesos ni estados: demuestra que existe la vía de reclamo.
 
 ## Grafo y contagio (`graphStore.ts`)
 
 - Nodos: cuentas y dispositivos. Aristas: cuenta → dispositivo que usó.
 - Una cuenta se marca (`flagged = true`) solo si:
   - el remitente la reporta con `REPORTE_ESTAFA` de peso ≥ 1,0 tras un intento real, **o**
-  - acumula intentos fallidos de Pregunta Llave frente a **≥ 2 remitentes distintos**.
+  - acumula intentos fallidos de Pregunta Llave (`keyQuestion.attemptsLeft < 2`) frente a **≥ 2 remitentes distintos**.
 - Fallar 2 intentos con un solo remitente **no** marca la cuenta (puede ser un familiar distraído).
-- **Contagio:** al marcar una cuenta, todas las cuentas que compartan algún `device_id` reciben un reporte sintético (`reporter: 'apu-graph'`, peso 1,0) y se marcan.
-- `report()` devuelve un `ReportResult` con el reporte, la alerta, los reportes de contagio y la lista de cuentas marcadas. **Toda la lógica de contagio vive aquí**; el store solo guarda el resultado.
+- **Contagio:** al marcar una cuenta, todas las cuentas que compartan algún `device_id` reciben un reporte sintético (`reporter: 'apu-graph'`, `kind: 'REPORTE_ESTAFA'`, peso 1,0) y se marcan.
+- `report()` devuelve un `ReportResult` con el reporte, la alerta, los reportes de contagio y la lista de cuentas marcadas.
+- `evaluateGraphFlag(target, world, now)` evalúa la segunda condición tras un fallo en `submitAnswer()` y devuelve `{ contagionReports, flagged }`. **Toda la lógica de contagio vive en `graphStore.ts`**; el store solo guarda el resultado.
 
 ## Ledger y máquina de estados (`ledger.ts`)
 
@@ -158,7 +157,7 @@ Todas las funciones devuelven `LedgerResult` (`transfer` + `deltas`). **El motor
 | (nuevo) | nivel VERDE | `ACREDITADO` |
 | (nuevo) | nivel ÁMBAR, o ROJO de servicio | `EN_RESGUARDO_VENTANA` (10 min) |
 | (nuevo) | nivel ROJO, familia | `EN_RESGUARDO_LLAVE` (plazo 1/6/12/24 h; 24 h por defecto) |
-| (nuevo) | CRÍTICO_ATO | `ENFRIAMIENTO_ATO` (30 min) |
+| (nuevo) | `CRITICO_ATO` | `ENFRIAMIENTO_ATO` (30 min) |
 | `EN_RESGUARDO_VENTANA` | `releaseEarly` (biometría simulada) | `ACREDITADO` |
 | `EN_RESGUARDO_VENTANA` | `recoverNow` | `NO_COMPLETADO` |
 | `EN_RESGUARDO_VENTANA` | vence la ventana | `ACREDITADO` |
@@ -172,11 +171,18 @@ Todas las funciones devuelven `LedgerResult` (`transfer` + `deltas`). **El motor
 | `PENDIENTE_CONFIRMACION_REMITENTE` | Rosa rechaza con `attemptsLeft = 2` | `EN_RESGUARDO_LLAVE` con `attemptsLeft = 1` |
 | `PENDIENTE_CONFIRMACION_REMITENTE` | Rosa rechaza con `attemptsLeft = 1` | `NO_COMPLETADO` |
 | `ENFRIAMIENTO_ATO` | `cancelAndFreeze` (dueño desde su dispositivo habitual o círculo) | `CANCELADO_CONGELADO` |
-| `ENFRIAMIENTO_ATO` | vence el enfriamiento | `NO_COMPLETADO` + alerta pendiente de revisión |
+| `ENFRIAMIENTO_ATO` | vence el enfriamiento | `NO_COMPLETADO` + `LedgerResult.alert` pendiente de revisión |
+
+**Guardas del ledger:**
+- `createTransfer`: si `assessment.initialState === 'EN_RESGUARDO_LLAVE'`, exige `opts.question?.trim()` y `opts.answer?.trim()` no vacíos (si faltan, lanza error).
+- `confirmSemanticMatch(t, accept, now)`: exige `t.state === 'PENDIENTE_CONFIRMACION_REMITENTE'`; si `now.getTime() >= Date.parse(t.keyQuestion.expiresAt)` transita a `NO_COMPLETADO` antes de evaluar.
+- `releaseEarly(t, now)`: exige `t.state === 'EN_RESGUARDO_VENTANA'`.
+- `recoverNow(t, now)`: solo permitido en `EN_RESGUARDO_VENTANA`, `EN_RESGUARDO_LLAVE` y `PENDIENTE_CONFIRMACION_REMITENTE` (prohibido en `ENFRIAMIENTO_ATO` y estados finales).
+- `cancelAndFreeze(t, by, senderAccount, now, deviceId?)`: exige `t.state === 'ENFRIAMIENTO_ATO'`, y solo autoriza si `senderAccount.trustCircle.includes(by)` (`by: 'trust-circle'`) o si `by === t.request.from && deviceId === senderAccount.usualDevice` (`by: 'sender'`); en otro caso lanza error.
 
 **Guardas de `submitAnswer(t, candidate, ai, now)`**, en este orden:
 1. Si `t.state !== 'EN_RESGUARDO_LLAVE'` → lanza `Error('Estado inválido para responder')`. Evita un segundo intento mientras Rosa confirma.
-2. Si `now >= keyQuestion.expiresAt` → aplica el vencimiento (`NO_COMPLETADO`), devuelve `outcome: 'EXPIRED'` y **no llama a la IA**.
+2. Si `now.getTime() >= Date.parse(keyQuestion.expiresAt)` → aplica el vencimiento (`NO_COMPLETADO`), devuelve `outcome: 'EXPIRED'` y **no llama a la IA**.
 3. Si `isSuspiciousAnswer(candidate)` → `REJECTED_INPUT`, sin llamar a la IA.
 4. Si `normalizeAnswer(candidate) === answerNormalized` → `EXACT_MATCH`, sin llamar a la IA.
 5. Si no, llama a `ai`: `similar && confidence ≥ 0,7` → `SEMANTIC_MATCH`; si no → `WRONG`.
@@ -189,16 +195,49 @@ Todas las funciones devuelven `LedgerResult` (`transfer` + `deltas`). **El motor
 - `ACREDITADO` desde la Pregunta Llave solo ocurre por `EXACT_MATCH` o por confirmación explícita del remitente.
 - Ninguna transición la dispara `ai-guard` por sí sola.
 - `NO_COMPLETADO` y `CANCELADO_CONGELADO` emiten siempre el delta `+amount` completo al remitente: tras cualquiera de los dos, el saldo de Rosa es igual al de antes del envío.
-- Cada transición queda en `history` con `at = now` y `by` (`'engine'`, `'sender'`, `'receiver'`, `'trust-circle'`, `'clock'`).
+- Cada transición queda en `history` con `at = now`, `by` (`'engine'`, `'sender'`, `'receiver'`, `'trust-circle'`, `'clock'`) y `deltas`.
 
 ## Store (`src/store/useDemoStore.ts`)
 
-Ya existe en `main` con el escenario activo, el panel y el modo accesible; se amplía con:
-- el `World` completo (cuentas, transfers, reportes, apelaciones, grafo);
-- el reloj de demo (`now`, `advanceClock(ms)`, `simulateNextExpiry()`), que se pasa a **todas** las llamadas del motor;
-- acciones que envuelven la API del motor y **solo aplican** `deltas`, `ReportResult` y `Appeal`;
-- la llamada en segundo plano a `EXPLAIN` (ver arriba);
-- `loadScenario(id: DemoScenarioId)` y `reset()`.
+Ya existe en `main` con el escenario activo, el panel y el modo accesible; se amplía manteniendo `isAccessibleMode` (usado por `src/App.tsx`). Las vistas **nunca** pasan `now`: el store inyecta `demoNow` en todas las llamadas al motor.
+
+```ts
+interface DemoStore {
+  world: World;
+  activeScenario: DemoScenarioId;
+  activeTransfer: Transfer | null;
+  pendingRequest: SendRequest | null;
+  pendingAssessment: RiskAssessment | null; // presente antes de crear Pregunta Llave
+  usePresetTelemetry: boolean;
+  demoNow: Date;
+  lastReportResult: ReportResult | null;
+  isMonitorOpen: boolean;
+  isAccessibleMode: boolean;
+
+  loadScenario: (id: DemoScenarioId) => void; // reinicia world al seed + precarga preset
+  reset: () => void;
+  togglePresetTelemetry: () => void;
+  toggleMonitor: () => void;
+  setMonitorOpen: (open: boolean) => void;
+  toggleAccessibleMode: () => void;
+  setAccessibleMode: (enabled: boolean) => void;
+  startSend: (req: Omit<SendRequest, 'id' | 'createdAt'>) => void;
+  confirmKeyQuestion: (opts: { question: string; answer: string; holdHours: HoldHours }) => void;
+  submitAnswer: (candidate: string) => Promise<AnswerOutcome>;
+  confirmSemanticMatch: (accept: boolean) => void;
+  releaseEarly: () => void;
+  recoverNow: () => void;
+  cancelAndFreeze: (by: Belotag, deviceId?: DeviceId) => void;
+  reportScam: (target: Belotag, kind?: ReportKind) => void;
+  submitAppeal: (target: Belotag, reason?: string) => void;
+  advanceClock: (ms: number) => void;
+  simulateNextExpiry: () => void;
+}
+```
+
+- `startSend` ejecuta `assess(..., demoNow)`. Si `initialState === 'EN_RESGUARDO_LLAVE'`, guarda `pendingRequest` y `pendingAssessment` para que Rosa complete la Pregunta Llave y llame `confirmKeyQuestion` (`createTransfer`); en los demás casos llama `createTransfer` de inmediato.
+- La llamada en segundo plano a `EXPLAIN` comprueba que `requestId` siga coincidiendo con `activeTransfer` o `pendingAssessment` antes de actualizar `explanation` (evita condiciones de carrera al cambiar de escenario).
+- Tras un fallo en `submitAnswer`, el store invoca `evaluateGraphFlag()` y aplica sus resultados en `world`.
 
 Ambas pantallas leen el mismo store, así la sincronización es instantánea.
 

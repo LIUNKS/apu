@@ -7,9 +7,11 @@ Pantalla izquierda de la demo: la app de Belo de Rosa (62 años, Lima). La demo 
 ## Regla de renderizado
 
 - **`assessment.level`** controla solo el **estilo**: color, ícono, banner de severidad y explicación.
-- **`transfer.state`** controla el **componente y las acciones** que se muestran.
+- **`transfer.state`** (o `pendingAssessment.initialState` antes de crear el resguardo) controla el **componente y las acciones** que se muestran:
+  - Al pulsar «Enviar», `startSend()` ejecuta `assess()`. Si `initialState !== 'EN_RESGUARDO_LLAVE'`, el store crea el `Transfer` de inmediato (`activeTransfer`).
+  - Solo cuando `activeTransfer === null && pendingAssessment?.initialState === 'EN_RESGUARDO_LLAVE'`, se muestra el formulario de Pregunta Llave; al confirmarlo, la vista llama a `confirmKeyQuestion({ question, answer, holdHours })` del store (que ejecuta `createTransfer()`). Una vez creado `activeTransfer`, **siempre** manda `transfer.state`.
 
-Ejemplo: un envío ROJO con motivo «Pago a alguien nuevo» queda en `EN_RESGUARDO_VENTANA`. Se ve con estilo rojo, pero con los controles de ventana reversible, **nunca** con el formulario de Pregunta Llave.
+Ejemplo: un envío ROJO con motivo «Pago a alguien nuevo» tiene `initialState = 'EN_RESGUARDO_VENTANA'`, por lo que crea el `Transfer` en `EN_RESGUARDO_VENTANA`. Se ve con estilo rojo, pero con los controles de ventana reversible, **nunca** con el formulario de Pregunta Llave.
 
 ## Pantallas
 
@@ -22,7 +24,7 @@ Ejemplo: un envío ROJO con motivo «Pago a alguien nuevo» queda en `EN_RESGUAR
 | `ACREDITADO` (VERDE) | «Enviado» en un toque. Sin pantallas extra, sin audio, sin IA. |
 | `ACREDITADO` (desde resguardo) | «Listo, Carlos ya recibió tus $X». |
 | `EN_RESGUARDO_VENTANA` | Tarjeta con el estilo de su nivel, la explicación en 1 frase y la cuenta atrás de 10 min. Botones: «Liberar ahora» (biometría simulada) y «Recuperar mi plata ahora». |
-| `EN_RESGUARDO_LLAVE` (antes de crearlo) | Explicación en 1 frase y los 3 factores principales. Formulario de Pregunta Llave (pregunta + respuesta) y **selector de plazo** (1 h · 6 h · 12 h · **24 h por defecto**). Aviso fijo: *«Nunca digas esta respuesta por llamada ni por chat. Si realmente es tu familiar, ya la sabe.»* |
+| `EN_RESGUARDO_LLAVE` (antes de crearlo · `pendingAssessment.initialState`) | Explicación en 1 frase y los 3 factores principales. Formulario de Pregunta Llave (pregunta + respuesta) y **selector de plazo** (1 h · 6 h · 12 h · **24 h por defecto**). Al confirmar llama `confirmKeyQuestion(...)` del store. Aviso fijo: *«Nunca digas esta respuesta por llamada ni por chat. Si realmente es tu familiar, ya la sabe.»* |
 | `EN_RESGUARDO_LLAVE` (creado) | La respuesta se muestra como `••••`. Plazo restante. Solo existe «Recuperar mi plata ahora»; **no hay «Liberar ahora»**. |
 | `PENDIENTE_CONFIRMACION_REMITENTE` | Tarjeta «Confirma el cobro»: la pregunta, lo que escribió el receptor («Tobi») y dos botones: «Sí, acreditar» / «No es correcto». |
 | `ENFRIAMIENTO_ATO` | Ver [Escenario 4](#escenario-4-robo-de-cuenta). |
@@ -46,7 +48,7 @@ Check breve dentro de la tarjeta de riesgo, antes de las acciones:
 En `ENFRIAMIENTO_ATO` la pantalla izquierda representa la **sesión comprometida** que opera el atacante desde `dev-unknown-77`:
 
 - Tarjeta bloqueada: «Operación retenida por verificación de seguridad (30 min).» **Sin botones** de liberar ni de cancelar: el atacante no puede hacer nada.
-- Superpuesta, una **tarjeta flotante de notificación simulada**, claramente etiquetada *«Notificación simulada · Alerta enviada a Carlos (Madrid) y al dispositivo habitual de Rosa»*, con el botón **«Cancelar y congelar»**, que ejecuta `cancelAndFreeze(t, '@carlos.madrid', now)`.
+- Superpuesta, una **tarjeta flotante de notificación simulada**, claramente etiquetada *«Notificación simulada · Alerta enviada a Carlos (Madrid) y al dispositivo habitual de Rosa»*, con el botón **«Cancelar y congelar»**, que ejecuta `cancelAndFreeze('@carlos.madrid')` del store (el store inyecta `senderAccount` y `demoNow`).
 - Tras cancelar, la tarjeta flotante muestra «Operación cancelada. El saldo de Rosa está intacto.»
 
 ## Telemetría (`useTelemetry.ts`)

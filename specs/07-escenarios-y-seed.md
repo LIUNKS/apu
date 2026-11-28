@@ -1,24 +1,24 @@
 # 07 · Escenarios, seed y métricas sintéticas
 
-**Dueño:** Dev 5 · **Archivos:** `src/engine/seed.ts` (ya existe en `main`; Dev 5 es dueño de este archivo dentro de `src/engine/`), `src/engine/metrics.json`, `scripts/simulate.ts` · **Depende de:** motor de [02](02-motor.md)
+**Dueño:** Dev 5 · **Archivos:** `src/engine/seed.ts` (ya existe en `main`; Dev 5 es dueño de este archivo dentro de `src/engine/`), `src/engine/metrics.json`, `scripts/simulate.ts` · **Depende de:** tipos de [01](01-contratos.md); `scripts/simulate.ts` usa el motor de [02](02-motor.md)
 
 Todos los nombres, cuentas, dispositivos y montos son **sintéticos**. Los scores de esta página salen de la tabla de factores de [02](02-motor.md) y son la referencia de los tests del motor.
 
 ## Seed (`src/engine/seed.ts`)
 
-Hoy `seed.ts` solo tiene metadatos de 4 escenarios con ids y etiquetas que no coinciden con el plan (`verde`, `ambar`, `rojo`, `critico_ato`). Se reemplaza por el mundo de abajo y por los presets con los `DemoScenarioId` de [01](01-contratos.md).
+Hoy `seed.ts` solo tiene metadatos de 4 escenarios con ids y etiquetas que no coinciden con el plan (`verde`, `ambar`, `rojo`, `critico_ato`). Se reemplaza exportando `createSeedWorld(now: Date): World` y `DEMO_PRESETS: Record<DemoScenarioId, DemoPreset>` importando tipos exclusivamente desde [01](01-contratos.md) (sin importar `src/engine/index.ts`, para evitar ciclos).
 
 ### Cuentas
 
-| belotag | Rol | País | Creada | KYC | Saldo | Dispositivos | Notas |
-|---|---|---|---|---|---|---|---|
-| `@rosa.lima` | Remitente | Perú | hace 3 años | sí | $1.500 | `dev-rosa-phone` | promedio de envío $120 · frecuente: `@carlos.madrid` · círculo: `@carlos.madrid` |
-| `@carlos.madrid` | Hijo real | España | hace 2 años | sí | $300 | `dev-carlos-phone` | |
-| `@carlos.trabajo` | Cuenta nueva real de Carlos | España | hace 2 días | sí | $0 | `dev-carlos-phone` | |
-| `@carlos.nuevo99` | Estafador | Perú | hace 3 horas | no | $0 | `dev-scam-01` | |
-| `@cambio.rapido24` | Cuenta hermana del estafador | Colombia | hace 5 días | no | $0 | `dev-scam-01` | parece «limpia» |
-| `@diego.freelance` | Freelancer honesto | Argentina | hace 200 días | sí | $50 | `dev-diego` | |
-| `@retiro.rapido` | Destino del atacante | — | hace 1 día | no | $0 | `dev-unknown-77` | |
+| belotag | `displayName` | `maskedName` | Rol | País | Creada | KYC | Saldo | Dispositivos | Notas |
+|---|---|---|---|---|---|---|---|---|---|
+| `@rosa.lima` | Rosa Quispe | `R*** Q***` | Remitente | Perú | hace 3 años | sí | $1.500 | `dev-rosa-phone` | promedio de envío $120 · frecuente: `@carlos.madrid` · círculo: `@carlos.madrid` |
+| `@carlos.madrid` | Carlos Quispe | `C*** Q***` | Hijo real | España | hace 2 años | sí | $300 | `dev-carlos-phone` | |
+| `@carlos.trabajo` | Carlos Trabajo | `C*** T***` | Cuenta nueva real de Carlos | España | hace 2 días | sí | $0 | `dev-carlos-phone` | |
+| `@carlos.nuevo99` | Carlos Mendoza | `C*** M***` | Estafador | Perú | hace 3 horas | no | $0 | `dev-scam-01` | |
+| `@cambio.rapido24` | Cambio Rápido 24 | `C*** R***` | Cuenta hermana del estafador | Colombia | hace 5 días | no | $0 | `dev-scam-01` | parece «limpia» |
+| `@diego.freelance` | Diego Morales | `D*** M***` | Freelancer honesto | Argentina | hace 200 días | sí | $50 | `dev-diego` | |
+| `@retiro.rapido` | Retiro Rápido | `R*** R***` | Destino del atacante | — | hace 36 horas | no | $0 | `dev-unknown-77` | |
 
 ### Historial previo (transfers en `world.transfers`)
 
@@ -31,15 +31,15 @@ Necesario para que el Escenario 1 dé score **0** y no sume `RECIPIENT_NEW` al h
 
 Pregunta Llave de la demo: «¿Cómo se llamaba nuestro perro?» → respuesta `Toby`.
 
-### Telemetría precargada por preset (`source: 'preset'`)
+### Telemetría y datos precargados por preset (`source: 'preset'`)
 
-| Preset | `pastedRecipient` | `returnedFromOtherTabMsBeforeConfirm` | `msFormCompleteToConfirm` | `deviceId` |
-|---|---|---|---|---|
-| `e1-remesa` | false | null | 6000 | `dev-rosa-phone` |
-| `e2-suplantacion` | true | 3000 | 1500 | `dev-rosa-phone` |
-| `e3a-familiar` | true | null | 1500 | `dev-rosa-phone` |
-| `e3b-freelancer` | false | null | 8000 | `dev-rosa-phone` |
-| `e4-ato` | false | null | 4000 | `dev-unknown-77` |
+| Preset | `to` | `amount` | `purpose` | `pastedRecipient` | `returnedFromOtherTabMsBeforeConfirm` | `msFormCompleteToConfirm` | `deviceId` |
+|---|---|---|---|---|---|---|---|
+| `e1-remesa` | `@carlos.madrid` | $120 | `FAMILIA_AMIGO` | false | null | 6000 | `dev-rosa-phone` |
+| `e2-suplantacion` | `@carlos.nuevo99` | $450 | `FAMILIA_AMIGO` | true | 3000 | 1500 | `dev-rosa-phone` |
+| `e3a-familiar` | `@carlos.trabajo` | $400 | `FAMILIA_AMIGO` | true | null | 1500 | `dev-rosa-phone` |
+| `e3b-freelancer` | `@diego.freelance` | $80 | `PAGO_NUEVO_SERVICIO` | false | null | 8000 | `dev-rosa-phone` |
+| `e4-ato` | `@retiro.rapido` | $1380 | `FAMILIA_AMIGO` | false | null | 4000 | `dev-unknown-77` |
 
 ## Los escenarios (presets de la toolbar)
 
@@ -66,7 +66,7 @@ Pregunta Llave de la demo: «¿Cómo se llamaba nuestro perro?» → respuesta `
 
 ### Escenario 4 · Robo de cuenta + Círculo de Confianza — CRÍTICO (30 s) · `e4-ato`
 - La pantalla izquierda es la sesión de Rosa **comprometida**: un atacante opera desde `dev-unknown-77` e intenta enviar **$1.380** (92% del saldo) a `@retiro.rapido`.
-- **Regla ATO → CRÍTICO_ATO** sin importar el score → `ENFRIAMIENTO_ATO` 30 min. La sesión del atacante queda bloqueada, sin botones.
+- **Regla ATO → `CRITICO_ATO`** sin importar el score (`50` base + piso ATO) → `ENFRIAMIENTO_ATO` 30 min. La sesión del atacante queda bloqueada, sin botones.
 - Aparece la **tarjeta flotante de notificación simulada**: «Alerta enviada a Carlos (Madrid) y al dispositivo habitual de Rosa». Carlos pulsa «Cancelar y congelar» → `CANCELADO_CONGELADO`.
 - La pantalla derecha (`@retiro.rapido`) pasa de «Operación retenida por verificación de seguridad» a «Operación cancelada por seguridad». El saldo de Rosa queda intacto.
 
@@ -97,7 +97,7 @@ Objetivo: que las cifras del cierre las calcule el motor real y no estén escrit
 }
 ```
 
-- Comando: `npm run simulate` (añadir el script a `package.json`). También imprime una tabla en consola.
+- Comando: `npm run simulate` (usa `tsx scripts/simulate.ts`; añadir `tsx` y el script a `package.json`, e incluir `"scripts"` en `tsconfig.json`). También imprime una tabla en consola.
 - **Importante:** el «91 / 7 / 2» del plan es un objetivo de referencia. En el pitch se dicen **los números que salgan del script**, presentados como resultados sobre datos sintéticos.
 
 ## Criterios de aceptación

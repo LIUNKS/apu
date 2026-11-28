@@ -9,7 +9,7 @@ Vercel Serverless Function que habla con Groq usando el **SDK estándar de OpenA
 | Hace | No hace nunca |
 |---|---|
 | Decir si una respuesta es *parecida* a la esperada (`SEMANTIC_MATCH`) | Decidir niveles de riesgo |
-| Redactar 1 frase que explique el riesgo (`EXPLAIN`) | Acreditar, liberar, bloquear o devolver dinero |
+| Redactar 1 frase que explique el riesgo (`EXPLAIN`) | Acreditar, liberar, bloquear, reponer o cancelar fondos |
 | Responder en JSON estricto | Recibir saldos, nombres reales ni chats |
 
 Solo se invoca cuando hace falta: VERDE nunca la llama, y la coincidencia exacta, las entradas sospechosas y los plazos vencidos tampoco (los resuelve el motor antes).
@@ -34,7 +34,7 @@ GROQ_MODEL=llama-3.1-8b-instant
 
 **Defensa en capas contra instrucciones inyectadas** (el texto `candidate` lo escribe un posible estafador):
 
-1. El motor ya filtró la entrada con `isSuspiciousAnswer()` de `src/shared/inputGuard.ts`. El endpoint **importa y aplica la misma función** (no una copia) y responde `similar: false` sin llamar a Groq si falla.
+1. El motor ya filtró la entrada con `isSuspiciousAnswer()` de `../src/shared/inputGuard.ts`. El endpoint **importa y aplica la misma función** (ruta relativa ESM, sin alias `@/` ni copias) y responde `similar: false` sin llamar a Groq si falla. `RAW_INJECTION_PATTERN` bloquea también `<` y `>` para evitar el cierre artificial de `<dato>`.
 2. El prompt separa los datos del usuario con delimitadores y dice explícitamente que todo lo que está dentro es dato, no instrucción.
 3. Se pide `response_format: { type: 'json_object' }` y se valida con `zod`: `{ similar: boolean, confidence: number }`. Cualquier otra forma → se trata como `similar: false`.
 4. Aunque Groq diga `similar: true`, **el resultado solo pide confirmación a Rosa**; nunca acredita.
@@ -57,19 +57,19 @@ RESPUESTA_ESPERADA: <dato>{expected}</dato>
 RESPUESTA_CANDIDATA: <dato>{candidate}</dato>
 ```
 
-**Fallback determinístico** (error, timeout o `429`): similitud de Levenshtein normalizada sobre las respuestas normalizadas. `ratio ≥ 0,8` → `{ similar: true, confidence: ratio, source: 'fallback' }`. El flujo sigue igual: Rosa confirma.
+**Fallback determinístico** (error, timeout o `429`): `fallbackSemanticMatch(expected, candidate)` de `../src/shared/inputGuard.ts` (similitud de Levenshtein normalizada sobre las respuestas normalizadas). `ratio ≥ 0,75` → `{ similar: true, confidence: ratio, source: 'fallback' }` (por ejemplo, `"Toby"` vs `"Tobi"` da `0,75`). El flujo sigue igual: Rosa confirma.
 
-El mismo fallback existe **en el cliente** (`src/shared/` o en el store): si la llamada HTTP falla por red, el store lo usa directamente. Así la demo funciona aunque `/api` no esté levantado.
+El mismo `fallbackSemanticMatch` existe en `src/shared/inputGuard.ts` para **el cliente**: si la llamada HTTP falla por red, el store lo usa directamente. Así la demo funciona aunque `/api` no esté levantado.
 
 ## `EXPLAIN`
 
-Se llama en segundo plano desde el store, solo en ÁMBAR, ROJO y CRÍTICO_ATO, para mejorar la explicación de plantilla que `assess()` ya devolvió al instante ([02](02-motor.md#explicación-explaints)).
+Se llama en segundo plano desde el store, solo en ÁMBAR, ROJO y CRÍTICO_ATO, para mejorar la explicación de plantilla que `assess()` ya devolvió al instante ([02](02-motor.md#explicación)).
 
-Entrada: nivel y las etiquetas de los 3 factores principales. Salida: **1 frase**, máximo 160 caracteres, en español neutro, tono calmado, sin culpar a la persona.
+Entrada: nivel y las etiquetas de los 3 factores principales (o motivo ATO). Salida: **1 frase**, máximo 160 caracteres, en español neutro, tono calmado, sin culpar a la persona.
 
 Ejemplo esperado para ROJO: «Detuvimos este envío porque la cuenta se creó hace 3 horas y confirmaste muy rápido. Verifica que de verdad sea tu familiar.»
 
-**Fallback:** si falla, el endpoint responde con la misma plantilla de `src/engine/explain.ts` y `source: 'fallback'`.
+**Fallback:** si falla, el endpoint responde con `buildExplanationTemplate(level, factors)` de `../src/shared/explain.ts` y `source: 'fallback'`.
 
 ## Desarrollo local
 

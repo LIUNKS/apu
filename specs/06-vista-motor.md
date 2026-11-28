@@ -15,13 +15,13 @@ Panel desplegable que muestra **por qué** decidió el motor. Es la prueba de qu
 2. **Reputación comunitaria** del destinatario:
    - Peso efectivo y reporteros fuertes.
    - Lista de reportes (reportero enmascarado o «APU · contagio» si es `'apu-graph'`, tipo, peso y antigüedad).
-   - Alertas internas generadas con su prioridad.
+   - Alertas internas generadas (`world.alerts` del destinatario) con su prioridad.
    - **Apelaciones recibidas** (`world.appeals` del destinatario): fecha y estado `RECIBIDA`.
 
    Aquí sí se ven números: es la vista interna de Belo.
-3. **Grafo en vivo** (React Flow): nodos de cuenta (con país) y de dispositivo; las cuentas marcadas en rojo. Al marcar una cuenta, animación breve del contagio hacia las cuentas hermanas (las de `ReportResult.flagged`).
-4. **Historial del transfer:** la tabla `history` (estado anterior → nuevo, quién lo disparó y cuándo) y los movimientos de saldo (`deltas`). Las transiciones hechas por `'sender'` o `'trust-circle'` se resaltan para mostrar el control humano.
-5. **Métricas sintéticas:** las cifras salen de `src/engine/metrics.json`, generado por `scripts/simulate.ts` ([07](07-escenarios-y-seed.md)). Siempre con la leyenda «Datos sintéticos».
+3. **Grafo en vivo** (React Flow): nodos de cuenta (con país) y de dispositivo; las cuentas marcadas en rojo. Al marcar una cuenta, animación breve del contagio hacia las cuentas hermanas (las de `lastReportResult.flagged` / `ReportResult.flagged`).
+4. **Historial del transfer:** la tabla `transfer.history` (estado anterior → nuevo, quién lo disparó, cuándo y sus `deltas` embebidos). Las transiciones hechas por `'sender'` o `'trust-circle'` se resaltan para mostrar el control humano.
+5. **Métricas sintéticas:** las cifras salen de `src/engine/metrics.json` (tipado como `MetricsSummary` de [01](01-contratos.md)), generado por `scripts/simulate.ts` ([07](07-escenarios-y-seed.md)). Siempre con la leyenda «Datos sintéticos».
 
 ## Criterios de aceptación
 
