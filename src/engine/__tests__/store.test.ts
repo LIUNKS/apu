@@ -323,4 +323,28 @@ describe('useDemoStore', () => {
       expect(conApu).toBe('ACREDITADO');
     });
   });
+
+  it('reset() conserva el estado del interruptor Telemetría del escenario', () => {
+    useDemoStore.getState().loadScenario('e2-suplantacion');
+    expect(useDemoStore.getState().usePresetTelemetry).toBe(true);
+
+    useDemoStore.getState().togglePresetTelemetry();
+    expect(useDemoStore.getState().usePresetTelemetry).toBe(false);
+    useDemoStore.getState().startSend({
+      from: '@rosa.lima',
+      to: '@carlos.nuevo99',
+      amount: 450,
+      purpose: 'FAMILIA_AMIGO',
+      telemetry: DEMO_PRESETS['e2-suplantacion'].telemetry,
+    });
+    useDemoStore.getState().reset();
+    expect(useDemoStore.getState().usePresetTelemetry).toBe(false);
+
+    useDemoStore.getState().loadScenario('e1-remesa');
+    expect(useDemoStore.getState().usePresetTelemetry).toBe(false);
+    useDemoStore.getState().togglePresetTelemetry();
+    expect(useDemoStore.getState().usePresetTelemetry).toBe(true);
+    useDemoStore.getState().reset();
+    expect(useDemoStore.getState().usePresetTelemetry).toBe(true);
+  });
 });

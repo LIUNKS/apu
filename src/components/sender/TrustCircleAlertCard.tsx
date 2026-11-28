@@ -30,7 +30,7 @@ export function TrustCircleAlertCard() {
 
   if (!activeTransfer || !cameFromAtoHold(activeTransfer)) return null;
 
-  const { amount, to, from, telemetry } = activeTransfer.request;
+  const { amount, to, from } = activeTransfer.request;
   const sender = world.accounts[from];
   const usualDevice = sender?.usualDevice ?? '';
   const firstName = sender?.displayName.split(' ')[0] ?? from;
@@ -47,18 +47,14 @@ export function TrustCircleAlertCard() {
       <AlertShell
         icon={<Smartphone className="h-4 w-4" aria-hidden="true" />}
         title={`Celular habitual de ${firstName}`}
-        subtitle={`Notificación en ${usualDevice}`}
+        subtitle="Notificación de seguridad"
         label={`Aprobación desde el celular habitual de ${firstName}`}
       >
         <p className="text-sm font-medium text-[var(--text-primary)]">
           Intento de enviar{' '}
           <span className="font-bold tabular-nums">${amountStr}</span> a{' '}
           <span className="font-[family-name:var(--font-mono)] text-[13px]">{to}</span>{' '}
-          desde un celular nuevo{' '}
-          <span className="font-[family-name:var(--font-mono)] text-[13px]">
-            ({telemetry.deviceId})
-          </span>
-          . ¿Fuiste tú?
+          desde un celular nuevo. ¿Fuiste tú?
         </p>
 
         {pending ? (
