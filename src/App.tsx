@@ -2,6 +2,7 @@ import { DemoToolbar } from '@/components/DemoToolbar';
 import { EngineMonitorDrawer } from '@/components/monitor/EngineMonitorDrawer';
 import { ReceiverView } from '@/components/receiver/ReceiverView';
 import { SenderView } from '@/components/sender/SenderView';
+import { TrustCircleAlertCard } from '@/components/sender/TrustCircleAlertCard';
 import { useDemoStore } from '@/store/useDemoStore';
 
 export function App() {
@@ -18,7 +19,10 @@ export function App() {
       <main className="mx-auto max-w-5xl px-4 py-8 sm:px-6">
         <div className="grid grid-cols-1 gap-8 lg:grid-cols-2">
           <SenderView />
-          <ReceiverView />
+          <div className="flex flex-col items-center gap-4">
+            <ReceiverView />
+            <TrustCircleAlertCard />
+          </div>
         </div>
       </main>
 

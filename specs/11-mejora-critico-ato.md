@@ -1,6 +1,6 @@
 # 11 · Rediseño sereno de `CRITICO_ATO` y separación del Círculo de Confianza
 
-**Estado:** Propuesto · **Depende de:** [01-contratos](01-contratos.md), store de [02-motor](02-motor.md), [04-vista-remitente](04-vista-remitente.md), [05-vista-destinatario](05-vista-destinatario.md)
+**Estado:** Implementado (rama `feat/critico-ato-sereno`; QA visual pendiente) · **Depende de:** [01-contratos](01-contratos.md), store de [02-motor](02-motor.md), [04-vista-remitente](04-vista-remitente.md), [05-vista-destinatario](05-vista-destinatario.md)
 
 Reemplaza la pila de tarjetas rojas superpuestas en `ENFRIAMIENTO_ATO` (Escenario 4) por una jerarquía visual serena con **un solo acento rojo**, menos texto y **separación física** entre la sesión comprometida del atacante y la alerta al Círculo de Confianza.
 
@@ -88,9 +88,11 @@ Se renderiza debajo de `ReceiverView` cuando `activeTransfer?.state === 'ENFRIAM
 
 ## Criterios de aceptación
 
-- [ ] En `ENFRIAMIENTO_ATO`, el teléfono izquierdo tiene **0 botones** de acción (salvo «Repetir audio» si Modo Accesible está activo).
-- [ ] La alerta de Carlos está físicamente fuera del marco del teléfono del atacante (columna derecha debajo de `ReceiverView`).
-- [ ] El único CTA rojo sólido visible en `ENFRIAMIENTO_ATO` es **«Cancelar y congelar»**.
-- [ ] No hay textos en mayúsculas sostenidas ni mensajes duplicados de «Operación retenida...».
+- [x] En `ENFRIAMIENTO_ATO`, el teléfono izquierdo tiene **0 botones** de acción (salvo «Repetir audio» si Modo Accesible está activo).
+- [x] La alerta de Carlos está físicamente fuera del marco del teléfono del atacante (columna derecha debajo de `ReceiverView`).
+- [x] El único CTA rojo sólido visible en `ENFRIAMIENTO_ATO` es **«Cancelar y congelar»**.
+- [x] No hay textos en mayúsculas sostenidas ni mensajes duplicados de «Operación retenida...».
 - [ ] En viewport `1366 × 768`, ambos teléfonos + la tarjeta externa caben de forma equilibrada y legible.
 - [ ] Cumple WCAG 2.2 AA (contraste ≥ 4.5:1 en modo normal y ≥ 7:1 en Modo Accesible) y `src/engine/` no se modifica (`39/39` tests en verde).
+
+> **Notas de implementación:** el teléfono izquierdo usa el nuevo `src/components/sender/AtoLockCard.tsx` (cabecera carbón, explicación de 1 frase, chips de motivos y audio en Modo Accesible). Los montos salen de `activeTransfer.request.amount` y `rosa.balance`, no están fijos. `src/engine/` no se modificó y `npm test` da **45/45** (los 39 del spec más los tests añadidos por el spec 10). Sigue pendiente la QA manual en navegador del layout a `1366 × 768` y del contraste WCAG (axe).

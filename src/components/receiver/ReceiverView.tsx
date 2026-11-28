@@ -4,7 +4,6 @@ import {
   Clock,
   Hourglass,
   KeyRound,
-  OctagonAlert,
   ShieldAlert,
   ShieldX,
   Smartphone,
@@ -33,9 +32,9 @@ const STATE_META: Record<TransferState, StateMeta> = {
   EN_RESGUARDO_VENTANA: { variant: 'amber', badge: 'En verificación', icon: Clock },
   EN_RESGUARDO_LLAVE: { variant: 'red', badge: 'Pregunta de seguridad', icon: KeyRound },
   PENDIENTE_CONFIRMACION_REMITENTE: { variant: 'amber', badge: 'Esperando confirmación', icon: Hourglass },
-  ENFRIAMIENTO_ATO: { variant: 'critical', badge: 'Retenida', icon: OctagonAlert },
+  ENFRIAMIENTO_ATO: { variant: 'amber', badge: 'En verificación', icon: Clock },
   NO_COMPLETADO: { variant: 'default', badge: 'No completado', icon: XCircle },
-  CANCELADO_CONGELADO: { variant: 'critical', badge: 'Cancelada', icon: ShieldX },
+  CANCELADO_CONGELADO: { variant: 'secondary', badge: 'Cancelada', icon: ShieldX },
 };
 
 function money(value: number): string {
@@ -205,7 +204,7 @@ function TransferPanel({ transfer, world, now }: { transfer: Transfer; world: Wo
 
     case 'ENFRIAMIENTO_ATO':
       return (
-        <Notice tone="critical" title="Operación retenida por verificación de seguridad">
+        <Notice tone="neutral" title="Pendiente de verificación">
           <p>Aún no acreditado.</p>
         </Notice>
       );
@@ -214,7 +213,7 @@ function TransferPanel({ transfer, world, now }: { transfer: Transfer; world: Wo
       return <Notice tone="neutral" title="Este envío no se completó." />;
 
     case 'CANCELADO_CONGELADO':
-      return <Notice tone="critical" title="Operación cancelada por seguridad." />;
+      return <Notice tone="neutral" title="Operación cancelada por seguridad." />;
   }
 }
 
