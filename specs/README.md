@@ -29,6 +29,7 @@ Una capa antifraude **pre-confirmación** que se integra en el flujo de envío d
 | 09 | [Checklist de cierre, QA y release](09-cierre-y-qa.md) | Todo el equipo | Pendientes de código, QA manual, Vercel y release a `main` |
 | 10 | [Modo contraste «Sin APU vs. Con APU»](10-modo-sin-apu.md) | Propuesto | `src/store/useDemoStore.ts`, `DemoToolbar.tsx`, `SenderView.tsx`, `ScoreSection.tsx` |
 | 11 | [Rediseño sereno de `CRITICO_ATO` y Círculo de Confianza](11-mejora-critico-ato.md) | Propuesto | `SenderView.tsx`, `ReceiverView.tsx`, `TrustCircleAlertCard.tsx`, `App.tsx` |
+| 12 | [Aprobación desde el celular habitual](12-aprobacion-celular-habitual.md) | Propuesto | `ledger.ts`, `index.ts`, `useDemoStore.ts`, `TrustCircleAlertCard.tsx`, `SenderView.tsx` |
 
 **Regla de oro para trabajar en paralelo:** cada dev solo toca sus archivos. Lo compartido vive en `src/shared/`; cualquier cambio ahí se avisa al equipo antes de hacer merge.
 
