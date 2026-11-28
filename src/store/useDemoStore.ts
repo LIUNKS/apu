@@ -316,10 +316,16 @@ export const useDemoStore = create<DemoStore>((set, get) => ({
   },
 
   reset: () => {
-    const { activeScenario, resetVersion, trustCircleEnabled } = get();
+    const {
+      activeScenario,
+      resetVersion,
+      trustCircleEnabled,
+      usePresetTelemetry,
+    } = get();
     const next = buildScenarioState(activeScenario);
     set({
       ...next,
+      usePresetTelemetry,
       world: withTrustCircle(next.world, trustCircleEnabled),
       resetVersion: resetVersion + 1,
     });
