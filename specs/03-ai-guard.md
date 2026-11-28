@@ -19,7 +19,7 @@ Solo se invoca cuando hace falta: VERDE nunca la llama, y la coincidencia exacta
 `POST /api/ai-guard` con cuerpo `AiGuardRequest` → `200` con `AiGuardResponse` (tipos en [01](01-contratos.md)).
 
 - Rechaza con `400` cualquier cuerpo que no valide con el esquema (`zod`).
-- **Timeout de 1500 ms** hacia Groq.
+- **Timeout de 3000 ms** hacia Groq (antes 1500 ms; se amplió porque `gpt-oss-20b` en frío puede pasar de 1,5 s).
 - Variables de entorno (añadir `GROQ_MODEL` a `.env.example`, que hoy solo tiene `GROQ_API_KEY`):
 
 ```
