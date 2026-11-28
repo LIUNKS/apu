@@ -37,7 +37,7 @@ const LEVEL_STYLES: Record<
     Icon: Clock,
   },
   ROJO: {
-    title: 'Protección alta · Pregunta Llave',
+    title: 'Protección alta · Riesgo elevado',
     container:
       'border-[var(--risk-red-border)] bg-[var(--risk-red-tint)] text-[var(--risk-red-ink)]',
     badge: 'bg-[var(--risk-red-solid)] text-white',
@@ -87,6 +87,11 @@ export function RiskBanner({
 
   const style = LEVEL_STYLES[assessment.level];
   const Icon = style.Icon;
+  // Solo se anuncia la Pregunta Llave cuando la política realmente la exige.
+  const title =
+    assessment.level === 'ROJO' && assessment.initialState === 'EN_RESGUARDO_LLAVE'
+      ? 'Protección alta · Pregunta Llave'
+      : style.title;
   const topReasons = [
     ...assessment.floors
       .filter((f) => f.level === assessment.level || assessment.level === 'CRITICO_ATO')
@@ -114,7 +119,7 @@ export function RiskBanner({
         <div className={cn('flex items-center gap-2 px-4 py-2.5', style.header)}>
           <Icon className="h-5 w-5 shrink-0" aria-hidden="true" />
           <span className="font-[family-name:var(--font-display)] text-sm font-bold">
-            {style.title}
+            {title}
           </span>
         </div>
       ) : (
@@ -130,7 +135,7 @@ export function RiskBanner({
               <span>{assessment.level}</span>
             </span>
             <span className="font-[family-name:var(--font-display)] text-sm font-bold">
-              {style.title}
+              {title}
             </span>
           </div>
         </div>
