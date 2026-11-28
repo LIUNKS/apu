@@ -10,7 +10,7 @@ import {
 } from '@xyflow/react';
 import '@xyflow/react/dist/style.css';
 import { Network, Smartphone } from 'lucide-react';
-import type { Belotag, ReportResult, World } from '@/shared/contracts';
+import type { ApuTag, ReportResult, World } from '@/shared/contracts';
 import { MonitorSection } from './MonitorSection';
 
 const ROW_HEIGHT = 58;
@@ -21,7 +21,7 @@ const DEVICE_X = 250;
 const CONTAGION_DELAY_MS = 350;
 const PULSE_MS = 1600;
 
-type AccountData = { belotag: string; country?: string; flagged: boolean; pulsing: boolean; focus: boolean };
+type AccountData = { aputag: string; country?: string; flagged: boolean; pulsing: boolean; focus: boolean };
 type DeviceData = { deviceId: string; shared: boolean };
 type AccountNode = Node<AccountData, 'account'>;
 type DeviceNode = Node<DeviceData, 'device'>;
@@ -44,7 +44,7 @@ const AccountNodeView = memo(function AccountNodeView({ data }: NodeProps<Accoun
           aria-hidden="true"
         />
       )}
-      <div className="truncate font-[family-name:var(--font-mono)] font-semibold">{data.belotag}</div>
+      <div className="truncate font-[family-name:var(--font-mono)] font-semibold">{data.aputag}</div>
       <div className="flex items-center justify-between text-[10px] text-[var(--engine-text-muted)]">
         <span>{data.country ?? '—'}</span>
         {data.flagged && <span className="font-bold text-[#fca5a5]">MARCADA</span>}
@@ -74,8 +74,8 @@ const DeviceNodeView = memo(function DeviceNodeView({ data }: NodeProps<DeviceNo
 const nodeTypes = { account: AccountNodeView, device: DeviceNodeView };
 
 /** Enciende el anillo de la cuenta reportada y luego el de sus hermanas. */
-function useContagionPulse(result: ReportResult | null): Set<Belotag> {
-  const [pulsing, setPulsing] = useState<Set<Belotag>>(new Set());
+function useContagionPulse(result: ReportResult | null): Set<ApuTag> {
+  const [pulsing, setPulsing] = useState<Set<ApuTag>>(new Set());
 
   useEffect(() => {
     if (!result || result.flagged.length === 0) return;
@@ -92,7 +92,7 @@ function useContagionPulse(result: ReportResult | null): Set<Belotag> {
   return pulsing;
 }
 
-function buildLayout(world: World, pulsing: Set<Belotag>, focus: Belotag | null) {
+function buildLayout(world: World, pulsing: Set<ApuTag>, focus: ApuTag | null) {
   const { nodes: graphNodes, edges: graphEdges } = world.graph;
   const accountIds = graphNodes.filter((n) => n.type === 'ACCOUNT').map((n) => n.id);
   const deviceIds = graphNodes.filter((n) => n.type === 'DEVICE').map((n) => n.id);
@@ -117,7 +117,7 @@ function buildLayout(world: World, pulsing: Set<Belotag>, focus: Belotag | null)
       id,
       type: 'account',
       position: { x: ACCOUNT_X, y: rowY },
-      data: { belotag: id, country: g?.country, flagged: !!g?.flagged, pulsing: pulsing.has(id as Belotag), focus: id === focus },
+      data: { aputag: id, country: g?.country, flagged: !!g?.flagged, pulsing: pulsing.has(id as ApuTag), focus: id === focus },
     });
   };
 
@@ -155,7 +155,7 @@ function buildLayout(world: World, pulsing: Set<Belotag>, focus: Belotag | null)
 interface GraphSectionProps {
   world: World;
   lastReportResult: ReportResult | null;
-  focus: Belotag | null;
+  focus: ApuTag | null;
 }
 
 export function GraphSection({ world, lastReportResult, focus }: GraphSectionProps) {

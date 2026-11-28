@@ -1,11 +1,11 @@
 // ---------- Identidades ----------
-export type Belotag = `@${string}`;
+export type ApuTag = `@${string}`;
 export type DeviceId = string;
 export type Money = number;            // USD con 2 decimales
 export type ISODate = string;          // siempre derivada del `now` inyectado, nunca de new Date() interno
 
 export interface Account {
-  belotag: Belotag;
+  aputag: ApuTag;
   displayName: string;                 // nombre real (solo uso interno)
   maskedName: string;                  // "C*** M***" — lo único que ve otro usuario
   country: string;                     // solo para mostrar; NUNCA es señal de riesgo
@@ -14,8 +14,8 @@ export interface Account {
   balance: Money;                      // saldo disponible
   devices: DeviceId[];                 // dispositivos conocidos de la cuenta
   usualDevice: DeviceId;
-  trustCircle: Belotag[];              // Círculo de Confianza (0–2)
-  frequentContacts: Belotag[];
+  trustCircle: ApuTag[];               // Círculo de Confianza (0–2)
+  frequentContacts: ApuTag[];
   avgSendAmount: Money;                // promedio histórico de envíos
 }
 
@@ -29,7 +29,7 @@ export type DemoScenarioId =
 
 // ---------- Telemetría (Capa 1) ----------
 export interface TelemetrySnapshot {
-  pastedRecipient: boolean;            // el belotag se pegó desde el portapapeles
+  pastedRecipient: boolean;            // el @aputag se pegó desde el portapapeles
   returnedFromOtherTabMsBeforeConfirm: number | null; // ms entre volver a la pestaña y confirmar
   msFormCompleteToConfirm: number;     // ms entre formulario completo y "Enviar"
   deviceId: DeviceId;
@@ -41,8 +41,8 @@ export type SendPurpose = 'FAMILIA_AMIGO' | 'PAGO_NUEVO_SERVICIO';
 
 export interface SendRequest {
   id: string;
-  from: Belotag;
-  to: Belotag;
+  from: ApuTag;
+  to: ApuTag;
   amount: Money;
   purpose: SendPurpose;
   telemetry: TelemetrySnapshot;
@@ -80,19 +80,19 @@ export interface RiskAssessment {
 export type ReportKind = 'BLOQUEO' | 'REPORTE_ESTAFA';
 
 /** Quién origina un reporte: un usuario o el contagio automático del grafo. */
-export type ReportActor = Belotag | 'apu-graph';
+export type ReportActor = ApuTag | 'apu-graph';
 
 export interface CommunityReport {
   id: string;
   reporter: ReportActor;
-  target: Belotag;
+  target: ApuTag;
   kind: ReportKind;
   weight: number;                      // 0,1 · 0,3 · 1,0 · 1,5 (antes de decaimiento)
   createdAt: ISODate;
 }
 
 export interface CommunityReputation {
-  target: Belotag;
+  target: ApuTag;
   effectiveWeight: number;             // suma con decaimiento aplicado
   strongReporters: number;             // reporteros distintos con peso >= 1,0
   publicHint: string | null;           // "Cuenta reciente · alertas en Perú y Colombia"
@@ -100,7 +100,7 @@ export interface CommunityReputation {
 
 export interface InternalAlert {
   id: string;
-  target: Belotag;
+  target: ApuTag;
   priority: 'ALTA' | 'NORMAL' | 'BAJA';
   reason: string;
   createdAt: ISODate;
@@ -109,7 +109,7 @@ export interface InternalAlert {
 /** Apelación «Esto es un error» de una cuenta marcada. */
 export interface Appeal {
   id: string;
-  target: Belotag;
+  target: ApuTag;
   reason?: string;
   status: 'RECIBIDA';
   createdAt: ISODate;
@@ -117,19 +117,19 @@ export interface Appeal {
 
 // ---------- Grafo (Capa 4) ----------
 export interface GraphNode {
-  id: Belotag | DeviceId;
+  id: ApuTag | DeviceId;
   type: 'ACCOUNT' | 'DEVICE';
   country?: string;
   flagged: boolean;                    // tinte rojo en React Flow
 }
-export interface GraphEdge { from: Belotag; to: DeviceId; }
+export interface GraphEdge { from: ApuTag; to: DeviceId; }
 
 /** Resultado de report(): toda la lógica de contagio vive en el motor; el store solo guarda. */
 export interface ReportResult {
   report: CommunityReport;
   alert: InternalAlert;
   contagionReports: CommunityReport[]; // reportes sintéticos de 'apu-graph' a cuentas hermanas
-  flagged: Belotag[];                  // cuentas que pasan a flagged = true en esta operación
+  flagged: ApuTag[];                   // cuentas que pasan a flagged = true en esta operación
 }
 
 // ---------- Ledger y resguardo (Capa 3) ----------
@@ -172,7 +172,7 @@ export interface Transfer {
 
 /** Impacto contable de una transición. El store aplica los deltas; nunca recalcula saldos por su cuenta. */
 export interface BalanceDelta {
-  belotag: Belotag;
+  aputag: ApuTag;
   delta: Money;                        // negativo al reservar o debitar; positivo al acreditar o liberar el resguardo
 }
 
@@ -184,7 +184,7 @@ export interface LedgerResult {
 
 // ---------- Mundo, presets y métricas compartidas ----------
 export interface World {
-  accounts: Record<Belotag, Account>;
+  accounts: Record<ApuTag, Account>;
   transfers: Transfer[];               // incluye el historial previo del seed
   reports: CommunityReport[];
   alerts: InternalAlert[];
@@ -196,8 +196,8 @@ export interface DemoPreset {
   id: DemoScenarioId;
   label: string;
   shortLabel: string;
-  from: Belotag;
-  to: Belotag;
+  from: ApuTag;
+  to: ApuTag;
   amount: Money;
   purpose: SendPurpose;
   telemetry: TelemetrySnapshot;

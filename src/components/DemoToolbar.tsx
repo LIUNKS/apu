@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { Activity, FastForward, RotateCcw, Shield } from 'lucide-react';
+import { Activity, FastForward, RotateCcw } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Switch } from '@/components/ui/switch';
 import { DEMO_SCENARIOS } from '@/engine/seed';
@@ -66,9 +66,11 @@ export function DemoToolbar() {
     <header className="sticky top-0 z-30 border-b border-[var(--engine-border)] bg-[var(--engine-bg)] text-[var(--engine-text)]">
       <div className="mx-auto flex min-h-14 max-w-6xl flex-wrap items-center justify-between gap-3 px-4 py-2">
         <div className="flex items-center gap-2.5">
-          <span className="flex h-8 w-8 items-center justify-center rounded-lg border border-[var(--engine-border)] bg-[var(--engine-surface)] text-[var(--engine-accent)]">
-            <Shield className="h-4 w-4" aria-hidden="true" />
-          </span>
+          <img
+            src="/apu-logo.svg"
+            alt="Logo de APU"
+            className="h-8 w-8 rounded-lg object-cover ring-1 ring-white/15"
+          />
           <div className="leading-none">
             <span className="font-[family-name:var(--font-display)] text-sm font-bold tracking-tight">APU</span>
             <span className="ml-2 hidden font-[family-name:var(--font-mono)] text-xs text-[var(--engine-text-muted)] sm:inline">

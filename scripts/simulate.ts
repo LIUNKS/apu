@@ -19,7 +19,7 @@ import { assess, POLICY_VERSION } from '@/engine';
 import { createSeedWorld, DEFAULT_DEMO_NOW } from '@/engine/seed';
 import type {
   Account,
-  Belotag,
+  ApuTag,
   MetricsSummary,
   RiskLevel,
   SendPurpose,
@@ -88,11 +88,11 @@ function pickProfile(): Profile {
 
 // ---------- Constructores ----------
 
-function account(belotag: Belotag, ageMs: number, extra: Partial<Account> = {}): Account {
-  const device = `dev-${belotag.slice(1)}`;
+function account(aputag: ApuTag, ageMs: number, extra: Partial<Account> = {}): Account {
+  const device = `dev-${aputag.slice(1)}`;
   return {
-    belotag,
-    displayName: belotag.slice(1),
+    aputag,
+    displayName: aputag.slice(1),
     maskedName: '••••',
     country: '—',
     createdAt: new Date(NOW.getTime() - ageMs).toISOString(),
@@ -118,7 +118,7 @@ function telemetry(t: Partial<TelemetrySnapshot> & { deviceId: string }): Teleme
 }
 
 /** Envío previo ya acreditado (solo para armar el historial de una cuenta mula). */
-function priorTransfer(id: string, from: Belotag, to: Belotag, amount: number, agoMs: number): Transfer {
+function priorTransfer(id: string, from: ApuTag, to: ApuTag, amount: number, agoMs: number): Transfer {
   const createdAt = new Date(NOW.getTime() - agoMs).toISOString();
   return {
     request: {
@@ -156,8 +156,8 @@ interface Case {
 function buildCase(i: number): Case {
   const profile = pickProfile();
   const world = createSeedWorld(NOW);
-  const from = `@sim.remitente${i}` as Belotag;
-  const to = `@sim.destino${i}` as Belotag;
+  const from = `@sim.remitente${i}` as ApuTag;
+  const to = `@sim.destino${i}` as ApuTag;
   const avg = Math.round(between(50, 300));
   const sender = account(from, between(200, 2000) * DAY, {
     balance: Math.round(between(avg * 4, avg * 15)),
@@ -217,7 +217,7 @@ function buildCase(i: number): Case {
       recipient = account(to, between(8, 40) * DAY, { kycVerified: chance(0.5) });
       const senders = 5 + Math.floor(rand() * 5);
       for (let k = 0; k < senders; k++) {
-        const other = `@sim.victima${i}x${k}` as Belotag;
+        const other = `@sim.victima${i}x${k}` as ApuTag;
         world.accounts[other] = account(other, between(100, 1500) * DAY);
         world.transfers.push(priorTransfer(`sim-${i}-${k}`, other, to, Math.round(between(40, 400)), between(1, 23) * HOUR));
       }

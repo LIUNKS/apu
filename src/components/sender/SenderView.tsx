@@ -27,7 +27,7 @@ import {
 } from '@/components/ui/card';
 import { Switch } from '@/components/ui/switch';
 import type {
-  Belotag,
+  ApuTag,
   HoldHours,
   SendPurpose,
   Transfer,
@@ -71,10 +71,10 @@ function formatRemaining(targetIso: string | undefined, now: Date): string {
   return mins === 0 ? `${hours} h restantes` : `${hours} h ${mins} min restantes`;
 }
 
-function normalizeBelotagInput(raw: string): Belotag | null {
+function normalizeApuTagInput(raw: string): ApuTag | null {
   const trimmed = raw.trim().toLowerCase();
   if (!trimmed) return null;
-  return (trimmed.startsWith('@') ? trimmed : `@${trimmed}`) as Belotag;
+  return (trimmed.startsWith('@') ? trimmed : `@${trimmed}`) as ApuTag;
 }
 
 function hadHoldInHistory(transfer: Transfer): boolean {
@@ -145,14 +145,14 @@ export function SenderView() {
     setShowBiometricPrompt(false);
   }, [activeScenario, resetVersion]);
 
-  const normalizedTag = normalizeBelotagInput(recipientInput);
+  const normalizedTag = normalizeApuTagInput(recipientInput);
   const recipientAccount = normalizedTag
     ? world.accounts[normalizedTag]
     : undefined;
   const parsedAmount = Number(amountInput);
   const isFormValid =
     Boolean(recipientAccount) &&
-    recipientAccount?.belotag !== '@rosa.lima' &&
+    recipientAccount?.aputag !== '@rosa.lima' &&
     Number.isFinite(parsedAmount) &&
     parsedAmount > 0 &&
     parsedAmount <= rosa.balance;
@@ -162,13 +162,13 @@ export function SenderView() {
   }, [isFormValid, markFormValidity]);
 
   const recipientReputation = recipientAccount
-    ? getCommunityReputation(recipientAccount.belotag, world, demoNow)
+    ? getCommunityReputation(recipientAccount.aputag, world, demoNow)
     : null;
   const recipientBlocked = recipientAccount
-    ? isBlockedBy('@rosa.lima', recipientAccount.belotag, world)
+    ? isBlockedBy('@rosa.lima', recipientAccount.aputag, world)
     : false;
 
-  const handleSelectFrequent = (tag: Belotag) => {
+  const handleSelectFrequent = (tag: ApuTag) => {
     setRecipientInput(tag);
     setAmountInput('120');
     setPurpose('FAMILIA_AMIGO');
@@ -178,10 +178,10 @@ export function SenderView() {
   const handleSendSubmit = (e: FormEvent) => {
     e.preventDefault();
     if (!recipientAccount) {
-      setFormError('Ingresa un @belotag registrado en la demo.');
+      setFormError('Ingresa un @aputag registrado en la demo.');
       return;
     }
-    if (recipientAccount.belotag === '@rosa.lima') {
+    if (recipientAccount.aputag === '@rosa.lima') {
       setFormError('Elige un destinatario distinto a tu cuenta.');
       return;
     }
@@ -201,7 +201,7 @@ export function SenderView() {
     setShowBiometricPrompt(false);
     startSend({
       from: '@rosa.lima',
-      to: recipientAccount.belotag,
+      to: recipientAccount.aputag,
       amount: Math.round(parsedAmount * 100) / 100,
       purpose,
       telemetry: getSnapshot(),
@@ -411,7 +411,7 @@ export function SenderView() {
                   htmlFor="sender-recipient"
                   className="block text-sm font-semibold text-[var(--text-primary)]"
                 >
-                  Destinatario (@belotag)
+                  Destinatario (@aputag)
                 </label>
                 <input
                   id="sender-recipient"
@@ -921,13 +921,21 @@ export function SenderView() {
         )}
       >
         <div className="flex items-center justify-between gap-2 pb-4">
-          <div>
-            <p className="text-xs font-medium text-[var(--text-secondary)]">
-              {rosa.displayName} · {rosa.country}
-            </p>
-            <p className="font-[family-name:var(--font-mono)] text-sm font-semibold text-[var(--text-primary)]">
-              {rosa.belotag}
-            </p>
+          <div className="flex min-w-0 items-center gap-2.5">
+            <img
+              src="/apu-logo.svg"
+              alt=""
+              aria-hidden="true"
+              className="h-9 w-9 shrink-0 rounded-xl shadow-xs"
+            />
+            <div className="min-w-0">
+              <p className="truncate text-xs font-medium text-[var(--text-secondary)]">
+                {rosa.displayName} · {rosa.country}
+              </p>
+              <p className="truncate font-[family-name:var(--font-mono)] text-sm font-semibold text-[var(--text-primary)]">
+                {rosa.aputag}
+              </p>
+            </div>
           </div>
           <Badge variant="default">
             <ShieldCheck className="h-3.5 w-3.5" aria-hidden="true" />

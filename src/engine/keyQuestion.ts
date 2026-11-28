@@ -25,7 +25,7 @@ function applyFailure(
   const nextState = nextAttempts === 0 ? 'NO_COMPLETADO' : 'EN_RESGUARDO_LLAVE';
   const amount = roundMoney(t.request.amount);
   const deltas: BalanceDelta[] =
-    nextAttempts === 0 ? [{ belotag: t.request.from, delta: amount }] : [];
+    nextAttempts === 0 ? [{ aputag: t.request.from, delta: amount }] : [];
 
   return {
     transfer: {
@@ -69,7 +69,7 @@ export async function submitAnswer(
   const amount = roundMoney(t.request.amount);
 
   if (now.getTime() >= Date.parse(kq.expiresAt)) {
-    const deltas: BalanceDelta[] = [{ belotag: t.request.from, delta: amount }];
+    const deltas: BalanceDelta[] = [{ aputag: t.request.from, delta: amount }];
     return {
       transfer: {
         ...t,
@@ -96,7 +96,7 @@ export async function submitAnswer(
   }
 
   if (normalizeAnswer(candidate) === kq.answerNormalized) {
-    const deltas: BalanceDelta[] = [{ belotag: t.request.to, delta: amount }];
+    const deltas: BalanceDelta[] = [{ aputag: t.request.to, delta: amount }];
     return {
       transfer: {
         ...t,

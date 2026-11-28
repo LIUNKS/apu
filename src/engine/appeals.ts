@@ -1,10 +1,10 @@
-import type { Appeal, Belotag } from '@/shared/contracts';
+import type { Appeal, ApuTag } from '@/shared/contracts';
 
 /**
  * Registra una apelación «Esto es un error» con ID determinístico.
  */
 export function submitAppeal(
-  target: Belotag,
+  target: ApuTag,
   now: Date,
   reason?: string,
   existingCount = 0,

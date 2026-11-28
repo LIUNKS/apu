@@ -7,7 +7,7 @@ import {
 } from 'lucide-react';
 import { computeDecayedContribution, getCommunityReputation } from '@/engine/reputation';
 import type {
-  Belotag,
+  ApuTag,
   CommunityReport,
   CommunityReputation,
   ISODate,
@@ -86,14 +86,14 @@ export function reporterLabel(reporter: ReportActor, world: World): string {
   return world.accounts[reporter]?.maskedName ?? '••••';
 }
 
-// ---------- Reputación (vista interna de Belo) ----------
+// ---------- Reputación (vista interna de APU) ----------
 
 export interface ReputationView extends CommunityReputation {
   reports: (CommunityReport & { effective: number })[];
 }
 
 /** Usa las mismas funciones del motor: el panel y el motor nunca calculan distinto. */
-export function buildReputationView(target: Belotag, world: World, now: Date): ReputationView {
+export function buildReputationView(target: ApuTag, world: World, now: Date): ReputationView {
   const reports = world.reports
     .filter((r) => r.target === target)
     .map((r) => ({ ...r, effective: computeDecayedContribution(r, now) }))

@@ -1,7 +1,7 @@
 import type {
   Account,
   BalanceDelta,
-  Belotag,
+  ApuTag,
   DeviceId,
   HoldHours,
   KeyQuestion,
@@ -63,8 +63,8 @@ export function createTransfer(
 
   if (state === 'ACREDITADO') {
     const deltas: BalanceDelta[] = [
-      { belotag: req.from, delta: -amount },
-      { belotag: req.to, delta: amount },
+      { aputag: req.from, delta: -amount },
+      { aputag: req.to, delta: amount },
     ];
     return {
       transfer: {
@@ -77,7 +77,7 @@ export function createTransfer(
     };
   }
 
-  const reserveDeltas: BalanceDelta[] = [{ belotag: req.from, delta: -amount }];
+  const reserveDeltas: BalanceDelta[] = [{ aputag: req.from, delta: -amount }];
 
   if (state === 'EN_RESGUARDO_VENTANA') {
     const windowEndsAt = new Date(
@@ -162,7 +162,7 @@ export function confirmSemanticMatch(
   const amount = roundMoney(t.request.amount);
 
   if (now.getTime() >= Date.parse(t.keyQuestion.expiresAt)) {
-    const deltas: BalanceDelta[] = [{ belotag: t.request.from, delta: amount }];
+    const deltas: BalanceDelta[] = [{ aputag: t.request.from, delta: amount }];
     return {
       transfer: appendTransition(t, 'NO_COMPLETADO', 'clock', deltas, now, {
         keyQuestion: { ...t.keyQuestion, attemptsLeft: 0 },
@@ -172,7 +172,7 @@ export function confirmSemanticMatch(
   }
 
   if (accept) {
-    const deltas: BalanceDelta[] = [{ belotag: t.request.to, delta: amount }];
+    const deltas: BalanceDelta[] = [{ aputag: t.request.to, delta: amount }];
     return {
       transfer: appendTransition(t, 'ACREDITADO', 'sender', deltas, now),
       deltas,
@@ -181,7 +181,7 @@ export function confirmSemanticMatch(
 
   const nextAttempts = Math.max(0, t.keyQuestion.attemptsLeft - 1) as 0 | 1;
   if (nextAttempts === 0) {
-    const deltas: BalanceDelta[] = [{ belotag: t.request.from, delta: amount }];
+    const deltas: BalanceDelta[] = [{ aputag: t.request.from, delta: amount }];
     return {
       transfer: appendTransition(t, 'NO_COMPLETADO', 'sender', deltas, now, {
         keyQuestion: { ...t.keyQuestion, attemptsLeft: 0 },
@@ -207,7 +207,7 @@ export function releaseEarly(t: Transfer, now: Date): LedgerResult {
   }
 
   const amount = roundMoney(t.request.amount);
-  const deltas: BalanceDelta[] = [{ belotag: t.request.to, delta: amount }];
+  const deltas: BalanceDelta[] = [{ aputag: t.request.to, delta: amount }];
 
   return {
     transfer: appendTransition(t, 'ACREDITADO', 'sender', deltas, now),
@@ -228,7 +228,7 @@ export function recoverNow(t: Transfer, now: Date): LedgerResult {
   }
 
   const amount = roundMoney(t.request.amount);
-  const deltas: BalanceDelta[] = [{ belotag: t.request.from, delta: amount }];
+  const deltas: BalanceDelta[] = [{ aputag: t.request.from, delta: amount }];
 
   return {
     transfer: appendTransition(t, 'NO_COMPLETADO', 'sender', deltas, now),
@@ -241,7 +241,7 @@ export function recoverNow(t: Transfer, now: Date): LedgerResult {
  */
 export function cancelAndFreeze(
   t: Transfer,
-  by: Belotag,
+  by: ApuTag,
   senderAccount: Account,
   now: Date,
   deviceId?: DeviceId,
@@ -266,7 +266,7 @@ export function cancelAndFreeze(
   }
 
   const amount = roundMoney(t.request.amount);
-  const deltas: BalanceDelta[] = [{ belotag: t.request.from, delta: amount }];
+  const deltas: BalanceDelta[] = [{ aputag: t.request.from, delta: amount }];
 
   return {
     transfer: appendTransition(t, 'CANCELADO_CONGELADO', actor, deltas, now),
@@ -286,7 +286,7 @@ export function tick(t: Transfer, now: Date): LedgerResult {
     t.windowEndsAt &&
     nowMs >= Date.parse(t.windowEndsAt)
   ) {
-    const deltas: BalanceDelta[] = [{ belotag: t.request.to, delta: amount }];
+    const deltas: BalanceDelta[] = [{ aputag: t.request.to, delta: amount }];
     return {
       transfer: appendTransition(t, 'ACREDITADO', 'clock', deltas, now),
       deltas,
@@ -299,7 +299,7 @@ export function tick(t: Transfer, now: Date): LedgerResult {
     t.keyQuestion &&
     nowMs >= Date.parse(t.keyQuestion.expiresAt)
   ) {
-    const deltas: BalanceDelta[] = [{ belotag: t.request.from, delta: amount }];
+    const deltas: BalanceDelta[] = [{ aputag: t.request.from, delta: amount }];
     return {
       transfer: appendTransition(t, 'NO_COMPLETADO', 'clock', deltas, now, {
         keyQuestion: { ...t.keyQuestion, attemptsLeft: 0 },
@@ -313,7 +313,7 @@ export function tick(t: Transfer, now: Date): LedgerResult {
     t.cooldownEndsAt &&
     nowMs >= Date.parse(t.cooldownEndsAt)
   ) {
-    const deltas: BalanceDelta[] = [{ belotag: t.request.from, delta: amount }];
+    const deltas: BalanceDelta[] = [{ aputag: t.request.from, delta: amount }];
     return {
       transfer: appendTransition(t, 'NO_COMPLETADO', 'clock', deltas, now),
       deltas,
