@@ -134,7 +134,7 @@ cp .env.example .env.local   # opcional: pega tu GROQ_API_KEY
 | Variable | Uso | Valor por defecto |
 |---|---|---|
 | `GROQ_API_KEY` | Autenticación con Groq desde `/api/ai-guard`. Solo vive en el servidor (nunca con prefijo `VITE_`). | Vacía → usa `source: 'fallback'` |
-| `GROQ_MODEL` | Modelo de producción en Groq. Si buscas mayor fluidez en español, puedes usar `llama-3.3-70b-versatile`. | `llama-3.1-8b-instant` |
+| `GROQ_MODEL` | Modelo de producción en Groq. Groq apagó `llama-3.1-8b-instant` el 16/08/2026; si buscas más calidad en español, usa `openai/gpt-oss-120b`. | `openai/gpt-oss-20b` |
 
 Sin `GROQ_API_KEY`, o si Groq falla o tarda más de `1500 ms`, todo sigue funcionando sin interrupciones con `source: 'fallback'`. En Vercel, configura ambas variables en **Project Settings → Environment Variables** antes del despliegue.
 
