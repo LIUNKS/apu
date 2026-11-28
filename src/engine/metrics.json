@@ -1,0 +1,14 @@
+{
+  "seed": 42,
+  "total": 100,
+  "policyVersion": "policy@1.0.0",
+  "byLevel": {
+    "VERDE": 73,
+    "AMBAR": 11,
+    "ROJO": 10,
+    "CRITICO_ATO": 6
+  },
+  "legitWithoutFriction": 0.9,
+  "scamsIntercepted": 1,
+  "falsePositives": 1
+}
