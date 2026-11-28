@@ -1,6 +1,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { describe, expect, it } from 'vitest';
+import { buildExplanationTemplate } from '@/shared/explain';
 import {
   fallbackSemanticMatch,
   isSuspiciousAnswer,
@@ -64,5 +65,16 @@ describe('Guardas de entrada y análisis estático del motor', () => {
       const content = fs.readFileSync(path.join(ENGINE_DIR, name), 'utf8');
       expect(content.toLowerCase(), name).not.toContain('country');
     }
+  });
+
+  it('buildExplanationTemplate reduce motivos antes que truncar palabras en CRITICO_ATO', () => {
+    const text = buildExplanationTemplate('CRITICO_ATO', [
+      'Dispositivo no reconocido y monto > 90% del saldo',
+      'Destinatario nuevo',
+      'Monto mucho mayor a tu promedio',
+    ]);
+    expect(text.length).toBeLessThanOrEqual(160);
+    expect(text.endsWith('Tu saldo sigue protegido.')).toBe(true);
+    expect(text).not.toContain('…');
   });
 });
