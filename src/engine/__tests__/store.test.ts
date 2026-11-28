@@ -216,4 +216,27 @@ describe('useDemoStore', () => {
       createSeedWorld(DEFAULT_DEMO_NOW),
     );
   });
+
+  it('el Modo Accesible nunca se activa automáticamente al cambiar de escenario o enviar', () => {
+    useDemoStore.getState().setAccessibleMode(false);
+    useDemoStore.getState().loadScenario('e2-suplantacion');
+    expect(useDemoStore.getState().isAccessibleMode).toBe(false);
+
+    useDemoStore.getState().startSend({
+      from: '@rosa.lima',
+      to: '@carlos.nuevo99',
+      amount: 450,
+      purpose: 'FAMILIA_AMIGO',
+      telemetry: DEMO_PRESETS['e2-suplantacion'].telemetry,
+    });
+    expect(useDemoStore.getState().isAccessibleMode).toBe(false);
+
+    useDemoStore.getState().reset();
+    expect(useDemoStore.getState().isAccessibleMode).toBe(false);
+
+    useDemoStore.getState().setAccessibleMode(true);
+    useDemoStore.getState().loadScenario('e1-remesa');
+    useDemoStore.getState().reset();
+    expect(useDemoStore.getState().isAccessibleMode).toBe(true);
+  });
 });

@@ -1,5 +1,5 @@
 import { useEffect, useRef } from 'react';
-import { Activity, X } from 'lucide-react';
+import { X } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { useDemoStore } from '@/store/useDemoStore';
 import { GraphSection } from './GraphSection';
@@ -58,7 +58,12 @@ export function EngineMonitorDrawer() {
       >
         <div className="flex items-center justify-between border-b border-[var(--engine-border)] px-5 py-4">
           <div className="flex items-center gap-2.5">
-            <Activity className="h-4 w-4 text-[var(--engine-accent)]" aria-hidden="true" />
+            <img
+              src="/apu-logo.svg"
+              alt=""
+              aria-hidden="true"
+              className="h-6 w-6 rounded-md object-cover"
+            />
             <h2 className="font-[family-name:var(--font-display)] text-base font-bold">Vista Motor APU</h2>
             <span className="rounded-full border border-[var(--engine-border)] bg-[var(--engine-surface)] px-2.5 py-0.5 font-[family-name:var(--font-mono)] text-[11px] text-[var(--engine-text-muted)]">
               DATOS SINTÉTICOS

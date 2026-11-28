@@ -1,6 +1,6 @@
 import type {
   Account,
-  Belotag,
+  ApuTag,
   DemoPreset,
   DemoScenarioId,
   DeviceId,
@@ -54,7 +54,6 @@ export const DEMO_PRESETS: Record<DemoScenarioId, DemoPreset> = {
       source: 'preset',
     },
     defaultPresetTelemetry: true,
-    defaultAccessibleMode: true,
   },
   'e3a-familiar': {
     id: 'e3a-familiar',
@@ -123,8 +122,8 @@ function isoBefore(now: Date, ms: number): string {
 
 function buildPriorTransfer(
   id: string,
-  from: Belotag,
-  to: Belotag,
+  from: ApuTag,
+  to: ApuTag,
   amount: number,
   createdAt: string,
 ): Transfer {
@@ -164,8 +163,8 @@ function buildPriorTransfer(
         to: 'ACREDITADO',
         by: 'engine',
         deltas: [
-          { belotag: from, delta: -amount },
-          { belotag: to, delta: amount },
+          { aputag: from, delta: -amount },
+          { aputag: to, delta: amount },
         ],
       },
     ],
@@ -176,9 +175,9 @@ function buildPriorTransfer(
  * Construye el mundo inicial sintético de la demo con fechas relativas al `now` inyectado.
  */
 export function createSeedWorld(now: Date = DEFAULT_DEMO_NOW): World {
-  const accounts: Record<Belotag, Account> = {
+  const accounts: Record<ApuTag, Account> = {
     '@rosa.lima': {
-      belotag: '@rosa.lima',
+      aputag: '@rosa.lima',
       displayName: 'Rosa Quispe',
       maskedName: 'R*** Q***',
       country: 'Perú',
@@ -192,7 +191,7 @@ export function createSeedWorld(now: Date = DEFAULT_DEMO_NOW): World {
       avgSendAmount: 120,
     },
     '@carlos.madrid': {
-      belotag: '@carlos.madrid',
+      aputag: '@carlos.madrid',
       displayName: 'Carlos Quispe',
       maskedName: 'C*** Q***',
       country: 'España',
@@ -206,7 +205,7 @@ export function createSeedWorld(now: Date = DEFAULT_DEMO_NOW): World {
       avgSendAmount: 100,
     },
     '@carlos.trabajo': {
-      belotag: '@carlos.trabajo',
+      aputag: '@carlos.trabajo',
       displayName: 'Carlos Trabajo',
       maskedName: 'C*** T***',
       country: 'España',
@@ -220,7 +219,7 @@ export function createSeedWorld(now: Date = DEFAULT_DEMO_NOW): World {
       avgSendAmount: 0,
     },
     '@carlos.nuevo99': {
-      belotag: '@carlos.nuevo99',
+      aputag: '@carlos.nuevo99',
       displayName: 'Carlos Mendoza',
       maskedName: 'C*** M***',
       country: 'Perú',
@@ -234,7 +233,7 @@ export function createSeedWorld(now: Date = DEFAULT_DEMO_NOW): World {
       avgSendAmount: 0,
     },
     '@cambio.rapido24': {
-      belotag: '@cambio.rapido24',
+      aputag: '@cambio.rapido24',
       displayName: 'Cambio Rápido 24',
       maskedName: 'C*** R***',
       country: 'Colombia',
@@ -248,7 +247,7 @@ export function createSeedWorld(now: Date = DEFAULT_DEMO_NOW): World {
       avgSendAmount: 0,
     },
     '@diego.freelance': {
-      belotag: '@diego.freelance',
+      aputag: '@diego.freelance',
       displayName: 'Diego Morales',
       maskedName: 'D*** M***',
       country: 'Argentina',
@@ -262,7 +261,7 @@ export function createSeedWorld(now: Date = DEFAULT_DEMO_NOW): World {
       avgSendAmount: 0,
     },
     '@retiro.rapido': {
-      belotag: '@retiro.rapido',
+      aputag: '@retiro.rapido',
       displayName: 'Retiro Rápido',
       maskedName: 'R*** R***',
       country: '—',
@@ -300,7 +299,7 @@ export function createSeedWorld(now: Date = DEFAULT_DEMO_NOW): World {
 
   for (const acc of Object.values(accounts)) {
     nodes.push({
-      id: acc.belotag,
+      id: acc.aputag,
       type: 'ACCOUNT',
       country: acc.country,
       flagged: false,
@@ -310,7 +309,7 @@ export function createSeedWorld(now: Date = DEFAULT_DEMO_NOW): World {
         seenDevices.add(dev);
         nodes.push({ id: dev, type: 'DEVICE', flagged: false });
       }
-      edges.push({ from: acc.belotag, to: dev });
+      edges.push({ from: acc.aputag, to: dev });
     }
   }
 

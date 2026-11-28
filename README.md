@@ -2,7 +2,7 @@
 
 > «Para tu familia, camino libre. Para el estafador, una montaña.»
 
-Prototipo del equipo **QHAPAQ** para el reto **Belo · «Plata sin fronteras»**, pista **Seguridad sin fricción**.
+Prototipo del equipo **QHAPAQ** — **APU · «Plata sin fronteras»**, pista **Seguridad sin fricción**.
 
 **Los estafadores no hackean cuentas, convencen personas.** APU actúa justo antes de que el dinero salga:
 

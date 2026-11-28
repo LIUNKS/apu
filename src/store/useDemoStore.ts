@@ -24,7 +24,7 @@ import type {
   AiGuardResponse,
   AnswerOutcome,
   BalanceDelta,
-  Belotag,
+  ApuTag,
   CommunityReport,
   DemoScenarioId,
   DeviceId,
@@ -68,10 +68,10 @@ function writeAccessiblePreference(enabled: boolean): void {
 function applyDeltasToWorld(world: World, deltas: BalanceDelta[]): World {
   if (deltas.length === 0) return world;
   const accounts = { ...world.accounts };
-  for (const { belotag, delta } of deltas) {
-    const acc = accounts[belotag];
+  for (const { aputag, delta } of deltas) {
+    const acc = accounts[aputag];
     if (acc) {
-      accounts[belotag] = {
+      accounts[aputag] = {
         ...acc,
         balance: roundMoney(acc.balance + delta),
       };
@@ -106,7 +106,7 @@ function applyLedgerResultToWorld(world: World, result: LedgerResult): World {
 function applyGraphContagion(
   world: World,
   contagionReports: CommunityReport[],
-  flagged: Belotag[],
+  flagged: ApuTag[],
 ): World {
   if (contagionReports.length === 0 && flagged.length === 0) return world;
   const flaggedSet = new Set<string>(flagged);
@@ -212,16 +212,15 @@ export interface DemoStore {
   confirmSemanticMatch: (accept: boolean) => void;
   releaseEarly: () => void;
   recoverNow: () => void;
-  cancelAndFreeze: (by: Belotag, deviceId?: DeviceId) => void;
-  reportScam: (target: Belotag, kind?: ReportKind) => void;
-  submitAppeal: (target: Belotag, reason?: string) => void;
+  cancelAndFreeze: (by: ApuTag, deviceId?: DeviceId) => void;
+  reportScam: (target: ApuTag, kind?: ReportKind) => void;
+  submitAppeal: (target: ApuTag, reason?: string) => void;
   advanceClock: (ms: number) => void;
   simulateNextExpiry: () => void;
 }
 
 function buildScenarioState(
   id: DemoScenarioId,
-  isAccessibleMode: boolean,
 ): Pick<
   DemoStore,
   | 'world'
@@ -232,14 +231,9 @@ function buildScenarioState(
   | 'usePresetTelemetry'
   | 'demoNow'
   | 'lastReportResult'
-  | 'isAccessibleMode'
 > {
   const demoNow = new Date(DEFAULT_DEMO_NOW.getTime());
   const preset = DEMO_PRESETS[id];
-  const nextAccessible =
-    preset.defaultAccessibleMode !== undefined
-      ? preset.defaultAccessibleMode
-      : isAccessibleMode;
 
   return {
     world: createSeedWorld(demoNow),
@@ -250,25 +244,24 @@ function buildScenarioState(
     usePresetTelemetry: preset.defaultPresetTelemetry,
     demoNow,
     lastReportResult: null,
-    isAccessibleMode: nextAccessible,
   };
 }
 
 export const useDemoStore = create<DemoStore>((set, get) => ({
-  ...buildScenarioState('e1-remesa', readAccessiblePreference()),
+  ...buildScenarioState('e1-remesa'),
+  isAccessibleMode: readAccessiblePreference(),
   isMonitorOpen: false,
   resetVersion: 0,
 
   loadScenario: (id) => {
-    const next = buildScenarioState(id, get().isAccessibleMode);
-    writeAccessiblePreference(next.isAccessibleMode);
+    const next = buildScenarioState(id);
     set({ ...next, resetVersion: get().resetVersion + 1 });
   },
 
   reset: () => {
-    const { activeScenario, isAccessibleMode, resetVersion } = get();
+    const { activeScenario, resetVersion } = get();
     set({
-      ...buildScenarioState(activeScenario, isAccessibleMode),
+      ...buildScenarioState(activeScenario),
       resetVersion: resetVersion + 1,
     });
   },
@@ -457,7 +450,7 @@ export const useDemoStore = create<DemoStore>((set, get) => ({
 
   reportScam: (target, kind = 'REPORTE_ESTAFA') => {
     const { activeTransfer, world, demoNow } = get();
-    const reporter: Belotag = activeTransfer?.request.from ?? '@rosa.lima';
+    const reporter: ApuTag = activeTransfer?.request.from ?? '@rosa.lima';
     const result = engineReport({ reporter, target, kind }, world, demoNow);
     let nextWorld: World = {
       ...world,

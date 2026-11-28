@@ -55,7 +55,7 @@ const LEVEL_STYLES: Record<
 };
 
 const CONTEXT_WARNING =
-  'Belo nunca te pide mover tu plata. Cuelga y llama a tu familiar al número de siempre.';
+  'APU nunca te pide mover tu plata. Cuelga y llama a tu familiar al número de siempre.';
 
 /**
  * Muestra la severidad, explicación en 1 frase, audio accesible y pregunta de contexto

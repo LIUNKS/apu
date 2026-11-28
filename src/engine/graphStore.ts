@@ -1,5 +1,5 @@
 import type {
-  Belotag,
+  ApuTag,
   CommunityReport,
   DeviceId,
   ReportKind,
@@ -14,7 +14,7 @@ import {
 
 const DAY_MS = 86_400_000;
 
-function hasMuleFanIn(target: Belotag, world: World, now: Date): boolean {
+function hasMuleFanIn(target: ApuTag, world: World, now: Date): boolean {
   const nowMs = now.getTime();
   const senders = new Set(
     world.transfers
@@ -32,11 +32,11 @@ function hasMuleFanIn(target: Belotag, world: World, now: Date): boolean {
 }
 
 function propagateContagion(
-  target: Belotag,
+  target: ApuTag,
   world: World,
   now: Date,
   reportIndexStart: number,
-): { contagionReports: CommunityReport[]; flagged: Belotag[] } {
+): { contagionReports: CommunityReport[]; flagged: ApuTag[] } {
   const targetDevices = new Set<DeviceId>(
     world.graph.edges.filter((e) => e.from === target).map((e) => e.to),
   );
@@ -44,17 +44,17 @@ function propagateContagion(
   const alreadyFlagged = new Set(
     world.graph.nodes
       .filter((n) => n.type === 'ACCOUNT' && n.flagged)
-      .map((n) => n.id as Belotag),
+      .map((n) => n.id as ApuTag),
   );
 
-  const siblings = new Set<Belotag>();
+  const siblings = new Set<ApuTag>();
   for (const edge of world.graph.edges) {
     if (edge.from !== target && targetDevices.has(edge.to)) {
       siblings.add(edge.from);
     }
   }
 
-  const flagged: Belotag[] = [];
+  const flagged: ApuTag[] = [];
   if (!alreadyFlagged.has(target)) {
     flagged.push(target);
   }
@@ -83,7 +83,7 @@ function propagateContagion(
  * device_id compartido cuando es REPORTE_ESTAFA de peso >= 1.0 tras intento real.
  */
 export function report(
-  input: { reporter: Belotag; target: Belotag; kind: ReportKind },
+  input: { reporter: ApuTag; target: ApuTag; kind: ReportKind },
   world: World,
   now: Date,
 ): ReportResult {
@@ -142,11 +142,11 @@ export function report(
  * frente a >= 2 remitentes distintos. Fallar 2 intentos con 1 solo remitente no marca.
  */
 export function evaluateGraphFlag(
-  target: Belotag,
+  target: ApuTag,
   world: World,
   now: Date,
-): { contagionReports: CommunityReport[]; flagged: Belotag[] } {
-  const failedSenders = new Set<Belotag>();
+): { contagionReports: CommunityReport[]; flagged: ApuTag[] } {
+  const failedSenders = new Set<ApuTag>();
 
   for (const t of world.transfers) {
     if (

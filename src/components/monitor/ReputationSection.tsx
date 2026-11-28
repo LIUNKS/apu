@@ -1,5 +1,5 @@
 import { BellRing, MessageSquareWarning, Users } from 'lucide-react';
-import type { Belotag, World } from '@/shared/contracts';
+import type { ApuTag, World } from '@/shared/contracts';
 import { EmptyNote, MonitorSection, Mono } from './MonitorSection';
 import { buildReputationView, formatWeight, reporterLabel, timeAgo } from './monitorUtils';
 
@@ -10,7 +10,7 @@ const PRIORITY_STYLE = {
 } as const;
 
 interface ReputationSectionProps {
-  target: Belotag | null;
+  target: ApuTag | null;
   world: World;
   now: Date;
 }
@@ -32,7 +32,7 @@ export function ReputationSection({ target, world, now }: ReputationSectionProps
   );
 }
 
-function ReputationBody({ target, world, now }: { target: Belotag; world: World; now: Date }) {
+function ReputationBody({ target, world, now }: { target: ApuTag; world: World; now: Date }) {
   const view = buildReputationView(target, world, now);
   const alerts = world.alerts.filter((a) => a.target === target);
   const appeals = world.appeals.filter((a) => a.target === target);
@@ -90,7 +90,7 @@ function ReputationBody({ target, world, now }: { target: Belotag; world: World;
 
       <div>
         <p className="mb-1.5 flex items-center gap-1.5 text-[11px] font-medium uppercase tracking-wide text-[var(--engine-text-muted)]">
-          <BellRing className="h-3 w-3" aria-hidden="true" /> Alertas internas a Belo
+          <BellRing className="h-3 w-3" aria-hidden="true" /> Alertas internas de APU
         </p>
         {alerts.length === 0 ? (
           <EmptyNote>Sin alertas.</EmptyNote>

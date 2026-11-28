@@ -1,5 +1,5 @@
 import type {
-  Belotag,
+  ApuTag,
   CommunityReport,
   CommunityReputation,
   InternalAlert,
@@ -12,8 +12,8 @@ const DAY_MS = 86_400_000;
 const HALF_LIFE_DAYS = 30;
 
 export function hasRealRelation(
-  a: Belotag,
-  b: Belotag,
+  a: ApuTag,
+  b: ApuTag,
   world: World,
 ): boolean {
   return world.transfers.some(
@@ -28,7 +28,7 @@ export function hasRealRelation(
  */
 export function computeReportWeight(
   reporter: ReportActor,
-  target: Belotag,
+  target: ApuTag,
   world: World,
   now: Date,
 ): number {
@@ -72,7 +72,7 @@ function formatCountriesList(countries: string[]): string {
  * Construye una pista pública sin exponer conteos numéricos ni consultar 'apu-graph' como cuenta.
  */
 export function buildPublicHint(
-  target: Belotag,
+  target: ApuTag,
   targetReports: CommunityReport[],
   world: World,
   now: Date,
@@ -104,7 +104,7 @@ export function buildPublicHint(
 }
 
 export function getCommunityReputation(
-  target: Belotag,
+  target: ApuTag,
   world: World,
   now: Date,
 ): CommunityReputation {
@@ -129,8 +129,8 @@ export function getCommunityReputation(
 }
 
 export function isBlockedBy(
-  sender: Belotag,
-  target: Belotag,
+  sender: ApuTag,
+  target: ApuTag,
   world: World,
 ): boolean {
   return world.reports.some(
@@ -140,7 +140,7 @@ export function isBlockedBy(
 }
 
 export function buildInternalAlert(
-  target: Belotag,
+  target: ApuTag,
   weight: number,
   kind: ReportKind,
   hasMuleFanIn: boolean,

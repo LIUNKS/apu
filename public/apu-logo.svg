@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="512" height="512" viewBox="0 0 512 512" role="img" aria-label="APU">
+  <rect x="0.5" y="0.5" width="511" height="511" rx="114" fill="#F7F5EF" stroke="#D6D2C6"/>
+  <g transform="translate(78 78) scale(1.78)">
+    <path d="M16 172 L88 32 L112 72 L128 48 L184 172 Z M78 172 L108 110 L138 172 Z" fill-rule="evenodd" fill="#12263F"/>
+    <path d="M88 41 L78.5 59 L84 55 L90 61 L97 53 Z" fill="#F7F5EF"/>
+    <path d="M128 56 L121.5 64 L126 61 L130 65 L134 63 Z" fill="#F7F5EF"/>
+    <path d="M108 168 C 94 156, 124 146, 108 134 S 98 118, 108 112" fill="none" stroke="#D9A441" stroke-width="9" stroke-linecap="round"/>
+  </g>
+</svg>
