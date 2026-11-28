@@ -30,6 +30,7 @@ Una capa antifraude **pre-confirmación** que se integra en el flujo de envío d
 | 10 | [Modo contraste «Sin APU vs. Con APU»](10-modo-sin-apu.md) | Propuesto | `src/store/useDemoStore.ts`, `DemoToolbar.tsx`, `SenderView.tsx`, `ScoreSection.tsx` |
 | 11 | [Rediseño sereno de `CRITICO_ATO` y Círculo de Confianza](11-mejora-critico-ato.md) | Propuesto | `SenderView.tsx`, `ReceiverView.tsx`, `TrustCircleAlertCard.tsx`, `App.tsx` |
 | 12 | [Aprobación desde el celular habitual](12-aprobacion-celular-habitual.md) | Propuesto | `ledger.ts`, `index.ts`, `useDemoStore.ts`, `TrustCircleAlertCard.tsx`, `SenderView.tsx` |
+| 13 | [Círculo de Confianza opcional](13-circulo-confianza-opcional.md) | Implementado | `useDemoStore.ts`, `SenderView.tsx` |
 
 **Regla de oro para trabajar en paralelo:** cada dev solo toca sus archivos. Lo compartido vive en `src/shared/`; cualquier cambio ahí se avisa al equipo antes de hacer merge.
 
