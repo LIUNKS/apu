@@ -80,13 +80,13 @@ export function computeScore(
   if (recipientAgeMs < DAY_MS) {
     factors.push({
       code: 'RECIPIENT_AGE_24H',
-      label: 'Cuenta creada hace menos de un día',
+      label: 'Cuenta destino creada hace menos de un día',
       points: 20,
     });
   } else if (recipientAgeMs < 7 * DAY_MS) {
     factors.push({
       code: 'RECIPIENT_AGE_7D',
-      label: 'Cuenta creada esta semana',
+      label: 'Cuenta destino creada esta semana',
       points: 10,
     });
   }

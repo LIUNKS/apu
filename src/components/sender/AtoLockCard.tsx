@@ -18,8 +18,8 @@ const CHIP_LABELS: Record<string, string[]> = {
   'Dispositivo no reconocido': ['Celular nuevo'],
   'Monto superior al 90% del saldo disponible': ['> 90% del saldo'],
   'Monto mucho mayor a tu promedio': ['Monto inusual'],
-  'Cuenta creada esta semana': ['Cuenta reciente'],
-  'Cuenta creada hace menos de un día': ['Cuenta nueva (< 24 h)'],
+  'Cuenta destino creada esta semana': ['Cuenta destino reciente'],
+  'Cuenta destino creada hace menos de un día': ['Cuenta destino nueva (< 24 h)'],
 };
 
 function toShortChips(assessment: RiskAssessment): string[] {
