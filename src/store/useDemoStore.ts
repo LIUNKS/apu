@@ -2,6 +2,7 @@ import { create } from 'zustand';
 import {
   assess,
   cancelAndFreeze as engineCancelAndFreeze,
+  approveFromUsualDevice as engineApproveFromUsualDevice,
   confirmSemanticMatch as engineConfirmSemanticMatch,
   createTransfer,
   evaluateGraphFlag,
@@ -215,6 +216,8 @@ export interface DemoStore {
   releaseEarly: () => void;
   recoverNow: () => void;
   cancelAndFreeze: (by: ApuTag, deviceId?: DeviceId) => void;
+  /** Spec 12: la dueña aprueba desde su celular habitual el envío retenido por celular nuevo. */
+  approveFromUsualDevice: () => void;
   reportScam: (target: ApuTag, kind?: ReportKind) => void;
   submitAppeal: (target: ApuTag, reason?: string) => void;
   advanceClock: (ms: number) => void;
@@ -489,6 +492,39 @@ export const useDemoStore = create<DemoStore>((set, get) => ({
       world: applyLedgerResultToWorld(world, result),
       activeTransfer: result.transfer,
     });
+  },
+
+  approveFromUsualDevice: () => {
+    const { activeTransfer, world, demoNow } = get();
+    if (!activeTransfer) return;
+    const senderAccount = world.accounts[activeTransfer.request.from];
+    if (!senderAccount) return;
+    const result = engineApproveFromUsualDevice(
+      activeTransfer,
+      senderAccount,
+      senderAccount.usualDevice,
+      demoNow,
+    );
+    let nextWorld = applyLedgerResultToWorld(world, result);
+    const newDevice = result.registerDevice;
+    if (newDevice) {
+      // El celular nuevo queda vinculado: su próximo envío ya no se retiene.
+      const owner = nextWorld.accounts[senderAccount.aputag];
+      nextWorld = {
+        ...nextWorld,
+        accounts: {
+          ...nextWorld.accounts,
+          [owner.aputag]: { ...owner, devices: [...owner.devices, newDevice] },
+        },
+        graph: {
+          nodes: nextWorld.graph.nodes.some((n) => n.id === newDevice)
+            ? nextWorld.graph.nodes
+            : [...nextWorld.graph.nodes, { id: newDevice, type: 'DEVICE', flagged: false }],
+          edges: [...nextWorld.graph.edges, { from: owner.aputag, to: newDevice }],
+        },
+      };
+    }
+    set({ world: nextWorld, activeTransfer: result.transfer });
   },
 
   reportScam: (target, kind = 'REPORTE_ESTAFA') => {

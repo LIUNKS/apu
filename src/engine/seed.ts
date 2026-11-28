@@ -106,6 +106,23 @@ export const DEMO_PRESETS: Record<DemoScenarioId, DemoPreset> = {
     },
     defaultPresetTelemetry: true,
   },
+  'e4b-celular-nuevo': {
+    id: 'e4b-celular-nuevo',
+    label: 'Escenario 4b · Celular nuevo de Rosa',
+    shortLabel: 'E4b · Celular nuevo',
+    from: '@rosa.lima',
+    to: '@carlos.madrid',
+    amount: 120,
+    purpose: 'FAMILIA_AMIGO',
+    telemetry: {
+      pastedRecipient: false,
+      returnedFromOtherTabMsBeforeConfirm: null,
+      msFormCompleteToConfirm: 6000,
+      deviceId: 'dev-rosa-nuevo',
+      source: 'preset',
+    },
+    defaultPresetTelemetry: true,
+  },
 };
 
 export const DEMO_SCENARIOS: readonly DemoPreset[] = [
@@ -114,6 +131,7 @@ export const DEMO_SCENARIOS: readonly DemoPreset[] = [
   DEMO_PRESETS['e3a-familiar'],
   DEMO_PRESETS['e3b-freelancer'],
   DEMO_PRESETS['e4-ato'],
+  DEMO_PRESETS['e4b-celular-nuevo'],
 ];
 
 function isoBefore(now: Date, ms: number): string {

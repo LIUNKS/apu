@@ -6,6 +6,7 @@ export {
   releaseEarly,
   recoverNow,
   cancelAndFreeze,
+  approveFromUsualDevice,
   tick,
 } from './ledger';
 export { submitAnswer, type SemanticChecker } from './keyQuestion';
