@@ -25,7 +25,8 @@ export type DemoScenarioId =
   | 'e2-suplantacion'    // Escenario 2 · ROJO + efecto red
   | 'e3a-familiar'       // Escenario 3a · ROJO con confirmación humana
   | 'e3b-freelancer'     // Escenario 3b · ÁMBAR
-  | 'e4-ato';            // Escenario 4 · CRÍTICO_ATO
+  | 'e4-ato'             // Escenario 4 · CRÍTICO_ATO
+  | 'e4b-celular-nuevo'; // Escenario 4b · Rosa en celular nuevo aprueba desde el habitual (spec 12)
 
 // ---------- Telemetría (Capa 1) ----------
 export interface TelemetrySnapshot {
