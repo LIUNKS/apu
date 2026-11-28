@@ -194,8 +194,7 @@ function TransferPanel({ transfer, world, now }: { transfer: Transfer; world: Wo
       const left = remaining(transfer.windowEndsAt, now);
       return (
         <Notice tone="amber" title="En verificación — aún no acreditado">
-          <p>No entregues nada hasta ver «Recibiste».</p>
-          {left && <p className="mt-1 tabular-nums">Se resuelve en {left}.</p>}
+          {left && <p className="tabular-nums">Se resuelve en {left}.</p>}
         </Notice>
       );
     }

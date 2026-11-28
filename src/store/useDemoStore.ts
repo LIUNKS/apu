@@ -221,7 +221,6 @@ export interface DemoStore {
 
 function buildScenarioState(
   id: DemoScenarioId,
-  isAccessibleMode: boolean,
 ): Pick<
   DemoStore,
   | 'world'
@@ -232,14 +231,9 @@ function buildScenarioState(
   | 'usePresetTelemetry'
   | 'demoNow'
   | 'lastReportResult'
-  | 'isAccessibleMode'
 > {
   const demoNow = new Date(DEFAULT_DEMO_NOW.getTime());
   const preset = DEMO_PRESETS[id];
-  const nextAccessible =
-    preset.defaultAccessibleMode !== undefined
-      ? preset.defaultAccessibleMode
-      : isAccessibleMode;
 
   return {
     world: createSeedWorld(demoNow),
@@ -250,25 +244,24 @@ function buildScenarioState(
     usePresetTelemetry: preset.defaultPresetTelemetry,
     demoNow,
     lastReportResult: null,
-    isAccessibleMode: nextAccessible,
   };
 }
 
 export const useDemoStore = create<DemoStore>((set, get) => ({
-  ...buildScenarioState('e1-remesa', readAccessiblePreference()),
+  ...buildScenarioState('e1-remesa'),
+  isAccessibleMode: readAccessiblePreference(),
   isMonitorOpen: false,
   resetVersion: 0,
 
   loadScenario: (id) => {
-    const next = buildScenarioState(id, get().isAccessibleMode);
-    writeAccessiblePreference(next.isAccessibleMode);
+    const next = buildScenarioState(id);
     set({ ...next, resetVersion: get().resetVersion + 1 });
   },
 
   reset: () => {
-    const { activeScenario, isAccessibleMode, resetVersion } = get();
+    const { activeScenario, resetVersion } = get();
     set({
-      ...buildScenarioState(activeScenario, isAccessibleMode),
+      ...buildScenarioState(activeScenario),
       resetVersion: resetVersion + 1,
     });
   },

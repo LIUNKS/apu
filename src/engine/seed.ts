@@ -54,7 +54,6 @@ export const DEMO_PRESETS: Record<DemoScenarioId, DemoPreset> = {
       source: 'preset',
     },
     defaultPresetTelemetry: true,
-    defaultAccessibleMode: true,
   },
   'e3a-familiar': {
     id: 'e3a-familiar',
