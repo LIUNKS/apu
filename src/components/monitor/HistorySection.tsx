@@ -39,8 +39,8 @@ export function HistorySection({ transfer, now }: { transfer: Transfer | null; n
                     {human && ' · control humano'}
                   </span>
                   {h.deltas.map((d) => (
-                    <Mono key={d.belotag} className={d.delta < 0 ? 'text-[#fca5a5]' : 'text-[#86efac]'}>
-                      {d.belotag} {formatMoney(d.delta)}
+                    <Mono key={d.aputag} className={d.delta < 0 ? 'text-[#fca5a5]' : 'text-[#86efac]'}>
+                      {d.aputag} {formatMoney(d.delta)}
                     </Mono>
                   ))}
                 </div>

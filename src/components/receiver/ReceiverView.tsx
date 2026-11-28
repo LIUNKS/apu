@@ -15,7 +15,7 @@ import { Badge, type BadgeProps } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { DEMO_PRESETS } from '@/engine/seed';
-import type { AnswerOutcome, Belotag, Transfer, TransferState, World } from '@/shared/contracts';
+import type { AnswerOutcome, ApuTag, Transfer, TransferState, World } from '@/shared/contracts';
 import { useDemoStore } from '@/store/useDemoStore';
 
 /** Máximo de caracteres de la respuesta (igual que el filtro del motor). */
@@ -42,8 +42,8 @@ function money(value: number): string {
   return `$${value.toLocaleString('es-PE', { maximumFractionDigits: 2 })}`;
 }
 
-function firstName(belotag: Belotag, world: World): string {
-  return world.accounts[belotag]?.displayName.split(' ')[0] ?? belotag;
+function firstName(aputag: ApuTag, world: World): string {
+  return world.accounts[aputag]?.displayName.split(' ')[0] ?? aputag;
 }
 
 /** Tiempo restante legible, siempre contra el reloj de la demo. */
@@ -63,7 +63,7 @@ export function ReceiverView() {
   const pendingRequest = useDemoStore((s) => s.pendingRequest);
   const submitAppeal = useDemoStore((s) => s.submitAppeal);
 
-  const receiver: Belotag =
+  const receiver: ApuTag =
     activeTransfer?.request.to ?? pendingRequest?.to ?? DEMO_PRESETS[activeScenario].to;
   const account = world.accounts[receiver];
   const isFlagged = world.graph.nodes.some((n) => n.id === receiver && n.flagged);
@@ -85,11 +85,19 @@ export function ReceiverView() {
 
       <div className="apu-device-surface w-full max-w-[380px] rounded-[var(--radius-device)] border-[8px] border-[#1C2220] bg-[var(--surface-app)] p-5 shadow-[var(--shadow-device)]">
         <div className="flex items-center justify-between gap-2 pb-4">
-          <div className="min-w-0">
-            <p className="text-xs font-medium text-[var(--text-secondary)]">Tu cuenta</p>
-            <p className="truncate font-[family-name:var(--font-mono)] text-sm font-semibold text-[var(--text-primary)]">
-              {receiver}
-            </p>
+          <div className="flex min-w-0 items-center gap-2.5">
+            <img
+              src="/apu-logo.svg"
+              alt=""
+              aria-hidden="true"
+              className="h-9 w-9 shrink-0 rounded-xl shadow-xs"
+            />
+            <div className="min-w-0">
+              <p className="text-xs font-medium text-[var(--text-secondary)]">Tu cuenta</p>
+              <p className="truncate font-[family-name:var(--font-mono)] text-sm font-semibold text-[var(--text-primary)]">
+                {receiver}
+              </p>
+            </div>
           </div>
           {meta && MetaIcon && (
             <Badge variant={meta.variant}>

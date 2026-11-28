@@ -48,8 +48,8 @@ describe('Escenarios de demo (07-escenarios-y-seed)', () => {
     const { transfer, deltas } = createTransfer(req, assessment, {}, DEFAULT_DEMO_NOW);
     expect(transfer.state).toBe('ACREDITADO');
     expect(deltas).toEqual([
-      { belotag: '@rosa.lima', delta: -120 },
-      { belotag: '@carlos.madrid', delta: 120 },
+      { aputag: '@rosa.lima', delta: -120 },
+      { aputag: '@carlos.madrid', delta: 120 },
     ]);
   });
 
@@ -73,7 +73,7 @@ describe('Escenarios de demo (07-escenarios-y-seed)', () => {
       DEFAULT_DEMO_NOW,
     );
     expect(created.transfer.state).toBe('EN_RESGUARDO_LLAVE');
-    expect(created.deltas).toEqual([{ belotag: '@rosa.lima', delta: -450 }]);
+    expect(created.deltas).toEqual([{ aputag: '@rosa.lima', delta: -450 }]);
 
     const ai = vi.fn(async (r) => fallbackSemanticMatch(r.expected, r.candidate));
     const attempt1 = await submitAnswer(
@@ -96,7 +96,7 @@ describe('Escenarios de demo (07-escenarios-y-seed)', () => {
     expect(attempt2.outcome).toBe('REJECTED_INPUT');
     expect(attempt2.transfer.state).toBe('NO_COMPLETADO');
     expect(attempt2.transfer.keyQuestion?.attemptsLeft).toBe(0);
-    expect(attempt2.deltas).toEqual([{ belotag: '@rosa.lima', delta: 450 }]);
+    expect(attempt2.deltas).toEqual([{ aputag: '@rosa.lima', delta: 450 }]);
     expect(ai).toHaveBeenCalledTimes(1); // no llama a IA en REJECTED_INPUT
 
     const worldWithTx = {
@@ -163,7 +163,7 @@ describe('Escenarios de demo (07-escenarios-y-seed)', () => {
       new Date(DEFAULT_DEMO_NOW.getTime() + 90_000),
     );
     expect(confirmed.transfer.state).toBe('ACREDITADO');
-    expect(confirmed.deltas).toEqual([{ belotag: '@carlos.trabajo', delta: 400 }]);
+    expect(confirmed.deltas).toEqual([{ aputag: '@carlos.trabajo', delta: 400 }]);
   });
 
   it('Escenario 3b (e3b-freelancer): score 15 + piso -> AMBAR -> EN_RESGUARDO_VENTANA -> releaseEarly', () => {
@@ -186,7 +186,7 @@ describe('Escenarios de demo (07-escenarios-y-seed)', () => {
       new Date(DEFAULT_DEMO_NOW.getTime() + 60_000),
     );
     expect(released.transfer.state).toBe('ACREDITADO');
-    expect(released.deltas).toEqual([{ belotag: '@diego.freelance', delta: 80 }]);
+    expect(released.deltas).toEqual([{ aputag: '@diego.freelance', delta: 80 }]);
   });
 
   it('Escenario 4 (e4-ato): score base 50 + regla ATO -> CRITICO_ATO -> ENFRIAMIENTO_ATO -> CANCELADO_CONGELADO', () => {
@@ -201,7 +201,7 @@ describe('Escenarios de demo (07-escenarios-y-seed)', () => {
 
     const created = createTransfer(req, assessment, {}, DEFAULT_DEMO_NOW);
     expect(created.transfer.state).toBe('ENFRIAMIENTO_ATO');
-    expect(created.deltas).toEqual([{ belotag: '@rosa.lima', delta: -1380 }]);
+    expect(created.deltas).toEqual([{ aputag: '@rosa.lima', delta: -1380 }]);
 
     const rosa = world.accounts['@rosa.lima'];
     expect(() =>
@@ -221,7 +221,7 @@ describe('Escenarios de demo (07-escenarios-y-seed)', () => {
       new Date(DEFAULT_DEMO_NOW.getTime() + 30_000),
     );
     expect(cancelled.transfer.state).toBe('CANCELADO_CONGELADO');
-    expect(cancelled.deltas).toEqual([{ belotag: '@rosa.lima', delta: 1380 }]);
+    expect(cancelled.deltas).toEqual([{ aputag: '@rosa.lima', delta: 1380 }]);
     expect(cancelled.transfer.history.at(-1)?.by).toBe('trust-circle');
   });
 });

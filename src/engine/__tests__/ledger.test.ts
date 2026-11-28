@@ -64,14 +64,14 @@ describe('Ledger y guardas de máquina de estados', () => {
       new Date(DEFAULT_DEMO_NOW.getTime() + 10 * 60_000),
     );
     expect(atExpiry.transfer.state).toBe('ACREDITADO');
-    expect(atExpiry.deltas).toEqual([{ belotag: '@diego.freelance', delta: 80 }]);
+    expect(atExpiry.deltas).toEqual([{ aputag: '@diego.freelance', delta: 80 }]);
 
     const recovered = recoverNow(
       created.transfer,
       new Date(DEFAULT_DEMO_NOW.getTime() + 60_000),
     );
     expect(recovered.transfer.state).toBe('NO_COMPLETADO');
-    expect(recovered.deltas).toEqual([{ belotag: '@rosa.lima', delta: 80 }]);
+    expect(recovered.deltas).toEqual([{ aputag: '@rosa.lima', delta: 80 }]);
   });
 
   it('Invariantes: EN_RESGUARDO_LLAVE, PENDIENTE_CONFIRMACION_REMITENTE y ENFRIAMIENTO_ATO nunca acreditan por tiempo ni releaseEarly', async () => {
@@ -91,7 +91,7 @@ describe('Ledger y guardas de máquina de estados', () => {
       new Date(DEFAULT_DEMO_NOW.getTime() + 2 * 3_600_000),
     );
     expect(expiredLlave.transfer.state).toBe('NO_COMPLETADO');
-    expect(expiredLlave.deltas).toEqual([{ belotag: '@rosa.lima', delta: 400 }]);
+    expect(expiredLlave.deltas).toEqual([{ aputag: '@rosa.lima', delta: 400 }]);
 
     const pendiente = await submitAnswer(
       llave.transfer,
@@ -119,7 +119,7 @@ describe('Ledger y guardas de máquina de estados', () => {
       new Date(DEFAULT_DEMO_NOW.getTime() + 30 * 60_000),
     );
     expect(expiredAto.transfer.state).toBe('NO_COMPLETADO');
-    expect(expiredAto.deltas).toEqual([{ belotag: '@rosa.lima', delta: 1380 }]);
+    expect(expiredAto.deltas).toEqual([{ aputag: '@rosa.lima', delta: 1380 }]);
     expect(expiredAto.alert?.priority).toBe('ALTA');
   });
 
@@ -191,7 +191,7 @@ describe('Ledger y guardas de máquina de estados', () => {
       new Date(DEFAULT_DEMO_NOW.getTime() + 40_000),
     );
     expect(rejectedTwice.transfer.state).toBe('NO_COMPLETADO');
-    expect(rejectedTwice.deltas).toEqual([{ belotag: '@rosa.lima', delta: 400 }]);
+    expect(rejectedTwice.deltas).toEqual([{ aputag: '@rosa.lima', delta: 400 }]);
   });
 
   it('cancelAndFreeze autoriza al dueño desde su dispositivo habitual', () => {
