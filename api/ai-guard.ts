@@ -14,14 +14,16 @@ import { buildExplanationTemplate } from '../src/shared/explain.js';
  *
  * La IA solo hace dos cosas: decir si dos respuestas se parecen (SEMANTIC_MATCH)
  * y redactar una frase de explicación (EXPLAIN). Nunca decide niveles ni mueve plata.
- * Si Groq falla, tarda más de 1500 ms o no hay API key, responde con el fallback
+ * Si Groq falla, tarda más de 3 s o no hay API key, responde con el fallback
  * determinístico y el flujo de la demo sigue igual.
  */
 
 const GROQ_BASE_URL = 'https://api.groq.com/openai/v1';
 // Groq apagó llama-3.1-8b-instant el 16/08/2026; su reemplazo recomendado es gpt-oss-20b.
 const DEFAULT_MODEL = 'openai/gpt-oss-20b';
-const GROQ_TIMEOUT_MS = 1500;
+// 3 s: gpt-oss-20b suele responder en 0,5–1,2 s, pero la primera llamada (en frío) o un wifi lento
+// pueden pasar de 1,5 s. Con más margen, la demo no cae al respaldo en el peor momento.
+const GROQ_TIMEOUT_MS = 3000;
 const MAX_EXPLANATION_CHARS = 160;
 
 // ---------- Esquemas (zod) ----------
@@ -115,7 +117,7 @@ export function createGroqCall(apiKey: string, model: string): LlmCall {
     apiKey,
     baseURL: GROQ_BASE_URL,
     timeout: GROQ_TIMEOUT_MS,
-    maxRetries: 0, // con 1500 ms de presupuesto no hay tiempo para reintentar
+    maxRetries: 0, // con 3 s de presupuesto no hay tiempo para reintentar
   });
   return async ({ system, user, temperature, maxTokens }) => {
     const completion = await client.chat.completions.create({
