@@ -17,7 +17,7 @@ import {
   CardTitle,
 } from '@/components/ui/card';
 import { Switch } from '@/components/ui/switch';
-import { DEMO_SCENARIOS } from '@/engine/seed';
+import { DEMO_PRESETS, DEMO_SCENARIOS } from '@/engine/seed';
 import type { RiskLevel } from '@/shared/contracts';
 import { useDemoStore } from '@/store/useDemoStore';
 
@@ -35,6 +35,14 @@ const RISK_BADGE_MAP: Record<
   },
 };
 
+const SCENARIO_LEVEL_MAP: Record<keyof typeof DEMO_PRESETS, RiskLevel> = {
+  'e1-remesa': 'VERDE',
+  'e2-suplantacion': 'ROJO',
+  'e3a-familiar': 'ROJO',
+  'e3b-freelancer': 'AMBAR',
+  'e4-ato': 'CRITICO_ATO',
+};
+
 export function SenderView() {
   const activeScenario = useDemoStore((state) => state.activeScenario);
   const isAccessibleMode = useDemoStore((state) => state.isAccessibleMode);
@@ -43,7 +51,7 @@ export function SenderView() {
   const scenario =
     DEMO_SCENARIOS.find((item) => item.id === activeScenario) ??
     DEMO_SCENARIOS[0];
-  const riskMeta = RISK_BADGE_MAP[scenario.riskLevel];
+  const riskMeta = RISK_BADGE_MAP[SCENARIO_LEVEL_MAP[scenario.id]];
   const RiskIcon = riskMeta.Icon;
 
   return (
@@ -106,7 +114,9 @@ export function SenderView() {
           <Card>
             <CardHeader>
               <CardTitle className="text-base">{scenario.label}</CardTitle>
-              <CardDescription>{scenario.description}</CardDescription>
+              <CardDescription>
+                {scenario.to} · ${scenario.amount}
+              </CardDescription>
             </CardHeader>
             <CardContent>
               <Button type="button" className="w-full rounded-full" disabled>

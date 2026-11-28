@@ -13,7 +13,7 @@ import {
   CardHeader,
   CardTitle,
 } from '@/components/ui/card';
-import { DEMO_SCENARIOS } from '@/engine/seed';
+import { DEMO_PRESETS, DEMO_SCENARIOS } from '@/engine/seed';
 import type { RiskLevel } from '@/shared/contracts';
 import { useDemoStore } from '@/store/useDemoStore';
 
@@ -43,12 +43,20 @@ const RECEIVER_STATE_MAP: Record<
   },
 };
 
+const SCENARIO_LEVEL_MAP: Record<keyof typeof DEMO_PRESETS, RiskLevel> = {
+  'e1-remesa': 'VERDE',
+  'e2-suplantacion': 'ROJO',
+  'e3a-familiar': 'ROJO',
+  'e3b-freelancer': 'AMBAR',
+  'e4-ato': 'CRITICO_ATO',
+};
+
 export function ReceiverView() {
   const activeScenario = useDemoStore((state) => state.activeScenario);
   const scenario =
     DEMO_SCENARIOS.find((item) => item.id === activeScenario) ??
     DEMO_SCENARIOS[0];
-  const receiverMeta = RECEIVER_STATE_MAP[scenario.riskLevel];
+  const receiverMeta = RECEIVER_STATE_MAP[SCENARIO_LEVEL_MAP[scenario.id]];
   const StatusIcon = receiverMeta.Icon;
 
   return (
