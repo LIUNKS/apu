@@ -26,6 +26,7 @@ Una capa antifraude **pre-confirmación** que se integra en el flujo de envío d
 | 06 | [Panel Vista Motor APU](06-vista-motor.md) | Ander | `src/components/monitor/` |
 | 07 | [Escenarios, seed y métricas sintéticas](07-escenarios-y-seed.md) | Gonzalo | `src/engine/seed.ts`, `src/engine/metrics.json`, `scripts/simulate.ts` |
 | 08 | [Distribución del equipo (4 integrantes)](08-distribucion-equipo.md) | Todo el equipo | Reglas de ramas, fases y propiedad de archivos |
+| 09 | [Checklist de cierre, QA y release](09-cierre-y-qa.md) | Todo el equipo | Pendientes de código, QA manual, Vercel y release a `main` |
 
 **Regla de oro para trabajar en paralelo:** cada dev solo toca sus archivos. Lo compartido vive en `src/shared/`; cualquier cambio ahí se avisa al equipo antes de hacer merge.
 

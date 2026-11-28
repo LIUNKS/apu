@@ -146,7 +146,7 @@
   --risk-critical-banner: #2a030b;
 
   --shadow-card: none;
-  --apu-body-size: 19px;
+  --apu-body-size: 20px;
   --apu-control-min-height: 56px;
 }
 
@@ -154,7 +154,7 @@
   font-size: var(--apu-body-size);
 }
 
-[data-accessible="true"] .apu-device-surface button,
+[data-accessible="true"] .apu-device-surface button:not([role="switch"]),
 [data-accessible="true"] .apu-device-surface .apu-touch-target {
   min-height: var(--apu-control-min-height);
 }
