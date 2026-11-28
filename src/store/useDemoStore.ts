@@ -194,6 +194,8 @@ export interface DemoStore {
   isMonitorOpen: boolean;
   isAccessibleMode: boolean;
   resetVersion: number;
+  /** Spec 10: false = billetera tradicional sin protección (solo para el contraste de la demo). */
+  apuEnabled: boolean;
 
   loadScenario: (id: DemoScenarioId) => void;
   reset: () => void;
@@ -217,6 +219,32 @@ export interface DemoStore {
   submitAppeal: (target: ApuTag, reason?: string) => void;
   advanceClock: (ms: number) => void;
   simulateNextExpiry: () => void;
+  toggleApuEnabled: () => void;
+  setApuEnabled: (enabled: boolean) => void;
+  /** Activa APU y reinicia el escenario activo para repetir el mismo envío con protección. */
+  retryWithApu: () => void;
+}
+
+/** Marca de los envíos hechos con APU apagado (spec 10). */
+export const APU_DISABLED_POLICY = 'apu-disabled';
+
+/**
+ * Evaluación «sin APU»: no pasa por assess() ni por la IA. Imita una billetera
+ * tradicional que acredita todo al instante. Vive solo en el store de demo.
+ */
+function buildBypassAssessment(requestId: string, demoNow: Date): RiskAssessment {
+  return {
+    requestId,
+    score: 0,
+    factors: [],
+    floors: [],
+    level: 'VERDE',
+    initialState: 'ACREDITADO',
+    policyVersion: APU_DISABLED_POLICY,
+    explanation: 'Envío procesado sin protección APU.',
+    explanationSource: 'template',
+    evaluatedAt: demoNow.toISOString(),
+  };
 }
 
 function buildScenarioState(
@@ -252,6 +280,7 @@ export const useDemoStore = create<DemoStore>((set, get) => ({
   isAccessibleMode: readAccessiblePreference(),
   isMonitorOpen: false,
   resetVersion: 0,
+  apuEnabled: true,
 
   loadScenario: (id) => {
     const next = buildScenarioState(id);
@@ -294,6 +323,20 @@ export const useDemoStore = create<DemoStore>((set, get) => ({
       id: requestId,
       createdAt: demoNow.toISOString(),
     };
+
+    if (!get().apuEnabled) {
+      // Sin APU: acredita al instante, sin motor ni /api/ai-guard.
+      const bypass = buildBypassAssessment(requestId, demoNow);
+      const ledgerResult = createTransfer(fullRequest, bypass, {}, demoNow);
+      set({
+        world: applyLedgerResultToWorld(world, ledgerResult),
+        activeTransfer: ledgerResult.transfer,
+        pendingRequest: null,
+        pendingAssessment: null,
+      });
+      return;
+    }
+
     const assessment = assess(fullRequest, world, demoNow);
 
     if (assessment.initialState === 'EN_RESGUARDO_LLAVE') {
@@ -512,5 +555,14 @@ export const useDemoStore = create<DemoStore>((set, get) => ({
     if (!expiryIso) return;
     const deltaMs = Math.max(0, Date.parse(expiryIso) - demoNow.getTime());
     advanceClock(deltaMs);
+  },
+
+  toggleApuEnabled: () => set((state) => ({ apuEnabled: !state.apuEnabled })),
+
+  setApuEnabled: (apuEnabled) => set({ apuEnabled }),
+
+  retryWithApu: () => {
+    set({ apuEnabled: true });
+    get().reset();
   },
 }));

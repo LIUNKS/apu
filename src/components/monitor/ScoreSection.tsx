@@ -1,4 +1,5 @@
-import { Bot, Gauge, Scale } from 'lucide-react';
+import { Bot, Gauge, Scale, ShieldOff } from 'lucide-react';
+import { APU_DISABLED_POLICY } from '@/store/useDemoStore';
 import type { RiskAssessment } from '@/shared/contracts';
 import { EmptyNote, MonitorSection, Mono } from './MonitorSection';
 import { LEVEL_STYLE } from './monitorUtils';
@@ -21,6 +22,17 @@ export function ScoreSection({ assessment }: { assessment: RiskAssessment | null
 }
 
 function ScoreBody({ assessment }: { assessment: RiskAssessment }) {
+  if (assessment.policyVersion === APU_DISABLED_POLICY) {
+    return (
+      <div className="flex items-start gap-2.5 rounded-lg border border-[var(--risk-amber-solid)] bg-[var(--engine-bg)] p-3 text-sm">
+        <ShieldOff className="mt-0.5 h-4 w-4 shrink-0 text-[var(--risk-amber-solid)]" aria-hidden="true" />
+        <p>
+          APU estaba desactivado durante este envío: no se evaluó score, política ni reputación.
+        </p>
+      </div>
+    );
+  }
+
   const style = LEVEL_STYLE[assessment.level];
   const LevelIcon = style.icon;
   const score = Math.max(0, Math.min(100, assessment.score));

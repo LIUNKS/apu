@@ -239,4 +239,88 @@ describe('useDemoStore', () => {
     useDemoStore.getState().reset();
     expect(useDemoStore.getState().isAccessibleMode).toBe(true);
   });
+
+  describe('modo «Sin APU» (spec 10)', () => {
+    const sendPreset = (id: 'e1-remesa' | 'e2-suplantacion' | 'e4-ato') => {
+      const p = DEMO_PRESETS[id];
+      useDemoStore.getState().startSend({
+        from: p.from,
+        to: p.to,
+        amount: p.amount,
+        purpose: p.purpose,
+        telemetry: p.telemetry,
+      });
+    };
+
+    afterEach(() => {
+      useDemoStore.getState().setApuEnabled(true);
+    });
+
+    it('apuEnabled inicia en true', () => {
+      expect(useDemoStore.getState().apuEnabled).toBe(true);
+    });
+
+    it.each([
+      ['e2-suplantacion', '@carlos.nuevo99', 450],
+      ['e4-ato', '@retiro.rapido', 1380],
+    ] as const)('sin APU, %s acredita al instante y no llama a /api/ai-guard', (id, to, amount) => {
+      const fetchSpy = vi.fn();
+      vi.stubGlobal('fetch', fetchSpy);
+      useDemoStore.getState().loadScenario(id);
+      useDemoStore.getState().setApuEnabled(false);
+      const before = useDemoStore.getState().world.accounts[to].balance;
+
+      sendPreset(id);
+
+      const state = useDemoStore.getState();
+      expect(state.activeTransfer?.state).toBe('ACREDITADO');
+      expect(state.activeTransfer?.assessment.policyVersion).toBe('apu-disabled');
+      expect(state.pendingAssessment).toBeNull();
+      expect(state.world.accounts['@rosa.lima'].balance).toBe(1500 - amount);
+      expect(state.world.accounts[to].balance).toBe(before + amount);
+      expect(fetchSpy).not.toHaveBeenCalled();
+    });
+
+    it('loadScenario() y reset() conservan apuEnabled', () => {
+      useDemoStore.getState().setApuEnabled(false);
+      useDemoStore.getState().loadScenario('e2-suplantacion');
+      expect(useDemoStore.getState().apuEnabled).toBe(false);
+      useDemoStore.getState().reset();
+      expect(useDemoStore.getState().apuEnabled).toBe(false);
+      useDemoStore.getState().toggleApuEnabled();
+      expect(useDemoStore.getState().apuEnabled).toBe(true);
+    });
+
+    it('retryWithApu() vuelve a $1.500, enciende APU y el mismo envío queda protegido', () => {
+      vi.stubGlobal('fetch', vi.fn(() => Promise.reject(new Error('sin red'))));
+      useDemoStore.getState().loadScenario('e2-suplantacion');
+      useDemoStore.getState().setApuEnabled(false);
+      sendPreset('e2-suplantacion');
+      expect(useDemoStore.getState().world.accounts['@rosa.lima'].balance).toBe(1050);
+
+      useDemoStore.getState().retryWithApu();
+      const after = useDemoStore.getState();
+      expect(after.apuEnabled).toBe(true);
+      expect(after.activeTransfer).toBeNull();
+      expect(after.activeScenario).toBe('e2-suplantacion');
+      expect(after.world.accounts['@rosa.lima'].balance).toBe(1500);
+
+      sendPreset('e2-suplantacion');
+      expect(useDemoStore.getState().pendingAssessment?.level).toBe('ROJO');
+      expect(useDemoStore.getState().activeTransfer).toBeNull();
+    });
+
+    it('la remesa habitual (E1) termina igual con y sin APU', () => {
+      vi.stubGlobal('fetch', vi.fn());
+      useDemoStore.getState().loadScenario('e1-remesa');
+      sendPreset('e1-remesa');
+      const conApu = useDemoStore.getState().activeTransfer?.state;
+
+      useDemoStore.getState().loadScenario('e1-remesa');
+      useDemoStore.getState().setApuEnabled(false);
+      sendPreset('e1-remesa');
+      expect(useDemoStore.getState().activeTransfer?.state).toBe(conApu);
+      expect(conApu).toBe('ACREDITADO');
+    });
+  });
 });

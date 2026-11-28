@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { Activity, FastForward, RotateCcw } from 'lucide-react';
+import { Activity, FastForward, RotateCcw, ShieldCheck, ShieldOff } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Switch } from '@/components/ui/switch';
 import { DEMO_SCENARIOS } from '@/engine/seed';
@@ -33,6 +33,8 @@ export function DemoToolbar() {
   const activeScenario = useDemoStore((s) => s.activeScenario);
   const isMonitorOpen = useDemoStore((s) => s.isMonitorOpen);
   const usePresetTelemetry = useDemoStore((s) => s.usePresetTelemetry);
+  const apuEnabled = useDemoStore((s) => s.apuEnabled);
+  const toggleApuEnabled = useDemoStore((s) => s.toggleApuEnabled);
   const activeTransfer = useDemoStore((s) => s.activeTransfer);
   const loadScenario = useDemoStore((s) => s.loadScenario);
   const toggleMonitor = useDemoStore((s) => s.toggleMonitor);
@@ -54,11 +56,14 @@ export function DemoToolbar() {
       } else if (event.key === 'r' || event.key === 'R') {
         event.preventDefault();
         reset();
+      } else if (event.key === 'a' || event.key === 'A') {
+        event.preventDefault();
+        toggleApuEnabled();
       }
     };
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);
-  }, [hidden, loadScenario, reset]);
+  }, [hidden, loadScenario, reset, toggleApuEnabled]);
 
   if (hidden) return null;
 
@@ -107,6 +112,30 @@ export function DemoToolbar() {
         </nav>
 
         <div className="flex flex-wrap items-center gap-2">
+          <label
+            className={cn(
+              'flex cursor-pointer items-center gap-2 rounded-lg border px-2.5 py-1 text-xs font-semibold',
+              apuEnabled
+                ? 'border-[var(--engine-border)] text-[var(--engine-accent)]'
+                : 'border-[var(--risk-amber-solid)] bg-[var(--risk-amber-solid)] text-[#141817]',
+            )}
+            title="Apaga APU para mostrar una billetera sin protección (tecla A)"
+          >
+            {apuEnabled ? (
+              <ShieldCheck className="h-3.5 w-3.5" aria-hidden="true" />
+            ) : (
+              <ShieldOff className="h-3.5 w-3.5" aria-hidden="true" />
+            )}
+            <span>{apuEnabled ? 'APU activo' : 'Sin APU'}</span>
+            <Switch
+              checked={apuEnabled}
+              onCheckedChange={() => toggleApuEnabled()}
+              aria-label="APU activo"
+              aria-keyshortcuts="A"
+              className="h-5 w-9 [&>span]:h-3.5 [&>span]:w-3.5 [&>span[data-state=checked]]:translate-x-4"
+            />
+          </label>
+
           <label
             className="flex cursor-pointer items-center gap-2 rounded-lg border border-[var(--engine-border)] px-2.5 py-1 text-xs text-[var(--engine-text-muted)]"
             title="Usa la telemetría precargada del escenario en vez de la medida en vivo"
