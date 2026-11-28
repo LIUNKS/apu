@@ -11,6 +11,7 @@ import {
   Send,
   ShieldAlert,
   ShieldCheck,
+  ShieldOff,
   Undo2,
   User,
 } from 'lucide-react';
@@ -33,7 +34,7 @@ import type {
   Transfer,
 } from '@/shared/contracts';
 import { cn } from '@/lib/utils';
-import { useDemoStore } from '@/store/useDemoStore';
+import { APU_DISABLED_POLICY, useDemoStore } from '@/store/useDemoStore';
 import { useTelemetry } from '@/hooks/useTelemetry';
 import { RiskBanner } from './RiskBanner';
 
@@ -109,6 +110,8 @@ export function SenderView() {
   const cancelAndFreeze = useDemoStore((s) => s.cancelAndFreeze);
   const reportScam = useDemoStore((s) => s.reportScam);
   const reset = useDemoStore((s) => s.reset);
+  const apuEnabled = useDemoStore((s) => s.apuEnabled);
+  const retryWithApu = useDemoStore((s) => s.retryWithApu);
 
   const { getSnapshot, markPastedRecipient, markFormValidity, resetTelemetry } =
     useTelemetry();
@@ -224,6 +227,13 @@ export function SenderView() {
 
   const handleResetFlow = () => {
     reset();
+    resetTelemetry();
+    setShowBiometricPrompt(false);
+  };
+
+  // Spec 10: vuelve a $1.500, enciende APU y deja el mismo envío listo para repetir.
+  const handleRetryWithApu = () => {
+    retryWithApu();
     resetTelemetry();
     setShowBiometricPrompt(false);
   };
@@ -435,7 +445,7 @@ export function SenderView() {
                         {formatAccountAge(recipientAccount.createdAt, demoNow)}
                       </span>
                     </div>
-                    {recipientReputation?.publicHint && (
+                    {apuEnabled && recipientReputation?.publicHint && (
                       <p className="mt-1.5 flex items-center gap-1.5 font-semibold text-[var(--risk-amber-ink)]">
                         <ShieldAlert
                           className="h-3.5 w-3.5 shrink-0"
@@ -531,6 +541,47 @@ export function SenderView() {
 
     switch (activeTransfer.state) {
       case 'ACREDITADO': {
+        if (activeTransfer.assessment.policyVersion === APU_DISABLED_POLICY) {
+          return (
+            <Card className="border-2 border-[var(--risk-amber-border)] bg-[var(--risk-amber-tint)]">
+              <CardContent className="space-y-4 pt-6 text-center">
+                <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-full bg-[var(--surface-card)] text-[var(--risk-amber-ink)]">
+                  <ShieldOff className="h-7 w-7" aria-hidden="true" />
+                </div>
+                <div className="space-y-1" role="status">
+                  <p className="font-[family-name:var(--font-display)] text-xl font-bold text-[var(--risk-amber-ink)]">
+                    Enviado sin protección APU
+                  </p>
+                  <p className="text-sm font-medium text-[var(--risk-amber-ink)]">
+                    Sin APU, este envío se acreditó al instante y es irreversible.
+                  </p>
+                  <p className="tabular-nums text-sm text-[var(--text-secondary)]">
+                    ${amountStr} a{' '}
+                    <span className="font-[family-name:var(--font-mono)]">
+                      {activeTransfer.request.to}
+                    </span>
+                  </p>
+                </div>
+                <Button
+                  type="button"
+                  onClick={handleRetryWithApu}
+                  className="min-h-12 w-full rounded-full"
+                >
+                  <ShieldCheck className="h-4 w-4" aria-hidden="true" />
+                  Repetir este envío con APU
+                </Button>
+                <Button
+                  type="button"
+                  variant="outline"
+                  onClick={handleResetFlow}
+                  className="min-h-12 w-full rounded-full"
+                >
+                  Hacer otro envío
+                </Button>
+              </CardContent>
+            </Card>
+          );
+        }
         const fromHold = hadHoldInHistory(activeTransfer);
         return (
           <Card className="border-[var(--risk-green-border)] bg-[var(--surface-card)]">
@@ -937,10 +988,17 @@ export function SenderView() {
               </p>
             </div>
           </div>
-          <Badge variant="default">
-            <ShieldCheck className="h-3.5 w-3.5" aria-hidden="true" />
-            <span>APU activo</span>
-          </Badge>
+          {apuEnabled ? (
+            <Badge variant="default">
+              <ShieldCheck className="h-3.5 w-3.5" aria-hidden="true" />
+              <span>APU activo</span>
+            </Badge>
+          ) : (
+            <Badge variant="amber">
+              <ShieldOff className="h-3.5 w-3.5" aria-hidden="true" />
+              <span>Sin protección APU</span>
+            </Badge>
+          )}
         </div>
 
         <div className="space-y-4">
