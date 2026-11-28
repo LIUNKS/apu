@@ -1,0 +1,198 @@
+@import "tailwindcss";
+
+:root {
+  /* Superficies y texto — Mineral Andino */
+  --canvas-stage: #ecebe4;
+  --surface-app: #f7f7f4;
+  --surface-card: #ffffff;
+  --surface-subtle: #f0efea;
+  --border-subtle: #e4e2da;
+  --border-strong: #cbc8bc;
+  --text-primary: #141817;
+  --text-secondary: #4f5b58;
+  --text-muted: #6b7774;
+
+  /* Marca — Petróleo Guardián */
+  --brand-primary: #0e5a58;
+  --brand-primary-hover: #094442;
+  --brand-primary-active: #063230;
+  --brand-primary-soft: #e4f2f1;
+  --brand-secondary: #2f4858;
+  --focus-ring: #0e5a58;
+
+  /* Semántica de riesgo */
+  --risk-green-tint: #ecfdf3;
+  --risk-green-border: #86efac;
+  --risk-green-ink: #065f46;
+  --risk-green-solid: #059669;
+
+  --risk-amber-tint: #fffbeb;
+  --risk-amber-border: #fcd34d;
+  --risk-amber-ink: #92400e;
+  --risk-amber-solid: #d97706;
+
+  --risk-red-tint: #fef2f2;
+  --risk-red-border: #fca5a5;
+  --risk-red-ink: #991b1b;
+  --risk-red-solid: #dc2626;
+  --risk-red-cta: #b91c1c;
+
+  --risk-critical-tint: #fff1f2;
+  --risk-critical-border: #be123c;
+  --risk-critical-ink: #881337;
+  --risk-critical-solid: #be123c;
+  --risk-critical-banner: #450a0a;
+
+  /* Consola Oscura — Obsidiana Forense */
+  --engine-bg: #0e1211;
+  --engine-surface: #161c1b;
+  --engine-border: #25302e;
+  --engine-text: #f1f5f4;
+  --engine-text-muted: #94a39f;
+  --engine-accent: #2dd4bf;
+
+  /* Geometría y elevación */
+  --radius-device: 36px;
+  --radius-card: 20px;
+  --radius-alert: 16px;
+  --radius-input: 14px;
+  --radius-pill: 9999px;
+  --shadow-card: 0 1px 2px rgba(20, 24, 23, 0.05), 0 6px 16px rgba(20, 24, 23, 0.04);
+  --shadow-device: 0 20px 50px rgba(20, 24, 23, 0.14), 0 2px 8px rgba(20, 24, 23, 0.06);
+  --shadow-drawer: -12px 0 40px rgba(0, 0, 0, 0.35);
+
+  /* Tipografía */
+  --font-display: 'Plus Jakarta Sans', system-ui, -apple-system, sans-serif;
+  --font-sans: 'Inter', system-ui, -apple-system, sans-serif;
+  --font-mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, monospace;
+  --apu-body-size: 16px;
+  --apu-control-min-height: 48px;
+
+  /* Tokens shadcn/ui */
+  --background: var(--canvas-stage);
+  --foreground: var(--text-primary);
+  --card: var(--surface-card);
+  --card-foreground: var(--text-primary);
+  --popover: var(--surface-card);
+  --popover-foreground: var(--text-primary);
+  --primary: var(--brand-primary);
+  --primary-foreground: #ffffff;
+  --secondary: var(--surface-subtle);
+  --secondary-foreground: var(--text-primary);
+  --muted: var(--surface-subtle);
+  --muted-foreground: var(--text-muted);
+  --accent: var(--brand-primary-soft);
+  --accent-foreground: var(--brand-primary);
+  --destructive: var(--risk-red-cta);
+  --destructive-foreground: #ffffff;
+  --border: var(--border-subtle);
+  --input: var(--border-strong);
+  --ring: var(--focus-ring);
+  --radius: 0.875rem;
+}
+
+@theme inline {
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-card: var(--card);
+  --color-card-foreground: var(--card-foreground);
+  --color-primary: var(--primary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-secondary: var(--secondary);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-muted: var(--muted);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-accent: var(--accent);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-destructive: var(--destructive);
+  --color-destructive-foreground: var(--destructive-foreground);
+  --color-border: var(--border);
+  --color-input: var(--input);
+  --color-ring: var(--ring);
+  --font-sans: var(--font-sans);
+  --font-display: var(--font-display);
+  --font-mono: var(--font-mono);
+}
+
+[data-accessible="true"],
+[data-theme="accessible"] {
+  --surface-app: #ffffff;
+  --surface-card: #ffffff;
+  --surface-subtle: #f3f4f6;
+  --border-subtle: #141817;
+  --border-strong: #000000;
+  --text-primary: #000000;
+  --text-secondary: #111827;
+  --text-muted: #1f2937;
+
+  --brand-primary: #003b39;
+  --brand-primary-hover: #002826;
+  --brand-primary-active: #001a19;
+  --brand-primary-soft: #d1eae8;
+  --focus-ring: #000000;
+
+  --risk-amber-tint: #fef3c7;
+  --risk-amber-border: #92400e;
+  --risk-amber-ink: #451a03;
+
+  --risk-red-tint: #fee2e2;
+  --risk-red-border: #991b1b;
+  --risk-red-ink: #450a0a;
+  --risk-red-cta: #8c0000;
+
+  --risk-critical-tint: #ffe4e6;
+  --risk-critical-border: #881337;
+  --risk-critical-ink: #4c0519;
+  --risk-critical-banner: #2a030b;
+
+  --shadow-card: none;
+  --apu-body-size: 19px;
+  --apu-control-min-height: 56px;
+}
+
+[data-accessible="true"] .apu-device-surface {
+  font-size: var(--apu-body-size);
+}
+
+[data-accessible="true"] .apu-device-surface button,
+[data-accessible="true"] .apu-device-surface .apu-touch-target {
+  min-height: var(--apu-control-min-height);
+}
+
+[data-accessible="true"] .apu-device-card {
+  border-width: 2px;
+  box-shadow: none;
+}
+
+[data-accessible="true"] *:focus-visible {
+  outline: 4px solid #000000;
+  outline-offset: 2px;
+}
+
+[data-accessible="true"] *,
+[data-accessible="true"] *::before,
+[data-accessible="true"] *::after {
+  transition-duration: 0ms !important;
+  animation-duration: 0ms !important;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    transition-duration: 0ms !important;
+    animation-duration: 0ms !important;
+  }
+}
+
+body {
+  margin: 0;
+  background-color: var(--canvas-stage);
+  color: var(--text-primary);
+  font-family: var(--font-sans);
+  -webkit-font-smoothing: antialiased;
+}
+
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
+}
